@@ -1,8 +1,11 @@
 {
-  "name": "yuri-vs-yaoi-chess",
-  "version": "1.0.0",
+  "name": "yuri-yaoi-chess",
+  "private": true,
   "type": "module",
   "scripts": {
+    "install:all": "cd server && npm install && cd ../client && npm install",
+    "build": "cd client && npm run build",
+    "start": "node server/index.js",
     "test": "node --test"
   }
 }
