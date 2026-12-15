@@ -1,6 +1,399 @@
+// client/src/App.jsx — REPLACE ENTIRE FILE
 import { useEffect, useRef, useState } from 'react';
 import { socket } from './socket';
 import GameScreen from './screens/GameScreen';
+import ModifierToast from './components/ModifierToast';
+import OutcomeModal from './components/OutcomeModal';
+import * as Engine from '@engine';
+
+const getLegalMoves =
+  Engine.getLegalMoves ||
+  Engine.default?.getLegalMoves ||
+  Engine.default;
+
+const BOARD_ROWS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+const BOARD_COLS = ['1', '2', '3', '4', '5', '6', '7', '8'];
+
+const OWN_CODES = {
+  queens: ['QW', 'QB', 'WP', 'WN'],
+  kings: ['KW', 'KB', 'BP', 'BR'],
+};
+
+const PIECE_NAMES = {
+  WP: 'White Pawn',
+  BP: 'Black Pawn',
+  WN: 'White Knight',
+  BR: 'Black Rook',
+  QW: 'White Queen',
+  QB: 'Black Queen',
+  KW: 'White King',
+  KB: 'Black King',
+};
+
+// ───────────────── NORMALIZERS ─────────────────
+function unwrapValue(v) {
+  if (v && typeof v === 'object') {
+    return v.side || v.color || v.army || v.team || v.name;
+  }
+  return v;
+}
+
+function normalizeSide(value) {
+  const v = unwrapValue(value);
+  if (v == null) return null;
+  const s = String(v).toLowerCase();
+  if (s === 'queens' || s === 'white' || s === 'w' || s === 'qw') return 'queens';
+  if (s === 'kings' || s === 'black' || s === 'b' || s === 'kb') return 'kings';
+  return null;
+}
+
+function normalizeTurn(turn) {
+  const v = unwrapValue(turn);
+  if (v == null) return undefined;
+  const s = String(v).toLowerCase();
+  if (s === 'white' || s === 'queens' || s === 'w') return 'white';
+  if (s === 'black' || s === 'kings' || s === 'b') return 'black';
+  return undefined;
+}
+
+function turnToSide(turn) {
+  const t = normalizeTurn(turn);
+  if (t === 'white') return 'queens';
+  if (t === 'black') return 'kings';
+  return null;
+}
+
+function getPieceCode(cell) {
+  if (!cell) return '';
+  if (typeof cell === 'string') return cell.toUpperCase();
+  return String(cell.code || cell.piece || cell.type || '').toUpperCase();
+}
+
+function pieceAt(board, id) {
+  if (!board) return null;
+  if (Array.isArray(board)) {
+    const r = BOARD_ROWS.indexOf(id[0]);
+    const c = parseInt(id[1], 10) - 1;
+    const row = board[r];
+    return row ? row[c] ?? null : null;
+  }
+  return board[id] ?? null;
+}
+
+function isOwnPiece(code, side) {
+  return (OWN_CODES[side] || []).includes(code);
+}
+
+function findSquareByCodes(board, codes) {
+  if (!board) return null;
+  if (Array.isArray(board)) {
+    for (let r = 0; r < 8; r += 1) {
+      for (let c = 0; c < 8; c += 1) {
+        const id = BOARD_ROWS[r] + BOARD_COLS[c];
+        const code = getPieceCode(pieceAt(board, id));
+        if (codes.includes(code)) return id;
+      }
+    }
+    return null;
+  }
+  if (typeof board === 'object') {
+    for (const id of Object.keys(board)) {
+      const code = getPieceCode(board[id]);
+      if (codes.includes(code)) return id;
+    }
+  }
+  return null;
+}
+
+function extractLastMove(next) {
+  const lm = next?.lastMove || next?.move;
+  if (lm && lm.from && lm.to) return { from: lm.from, to: lm.to };
+  if (next?.from && next?.to) return { from: next.from, to: next.to };
+  return null;
+}
+
+function normalizeState(st) {
+  if (!st || typeof st !== 'object') return st;
+  const out = { ...st };
+  if (out.turn !== undefined) {
+    const t = normalizeTurn(out.turn);
+    out.turn = t ?? out.turn;
+  }
+  out.board =
+    out.board ?? out.position ?? out.squares ?? out.pieces ?? null;
+  return out;
+}
+
+// ───────────────── BOARD CONVERSION (engine format safety) ─────────────────
+function toObjectBoard(board) {
+  if (!board) return null;
+
+  if (Array.isArray(board)) {
+    const out = {};
+    for (let r = 0; r < 8; r += 1) {
+      for (let c = 0; c < 8; c += 1) {
+        const id = BOARD_ROWS[r] + BOARD_COLS[c];
+        const row = board[r];
+        const cell = row ? row[c] : null;
+        out[id] = getPieceCode(cell) || null;
+      }
+    }
+    return out;
+  }
+
+  if (typeof board === 'object') {
+    const out = {};
+    for (const [k, v] of Object.entries(board)) {
+      out[String(k).toLowerCase()] = getPieceCode(v) || null;
+    }
+    return out;
+  }
+
+  return null;
+}
+
+function toArrayBoard(board) {
+  if (!board) return null;
+
+  if (Array.isArray(board)) {
+    return board.map((row) =>
+      Array.isArray(row) ? row.map((c) => getPieceCode(c) || null) : []
+    );
+  }
+
+  if (typeof board === 'object') {
+    const arr = Array.from({ length: 8 }, () => Array(8).fill(null));
+    for (const [k, v] of Object.entries(board)) {
+      const id = String(k).toLowerCase();
+      const r = BOARD_ROWS.indexOf(id[0]);
+      const c = BOARD_COLS.indexOf(id[1]);
+      if (r >= 0 && c >= 0) arr[r][c] = getPieceCode(v) || null;
+    }
+    return arr;
+  }
+
+  return null;
+}
+
+// ───────────────── LEGAL MOVE NORMALIZATION ─────────────────
+function indexToSquare(r, c) {
+  if (
+    typeof r === 'number' &&
+    typeof c === 'number' &&
+    r >= 0 &&
+    r < 8 &&
+    c >= 0 &&
+    c < 8
+  ) {
+    return BOARD_ROWS[r] + BOARD_COLS[c];
+  }
+  return null;
+}
+
+function valueToSquare(val) {
+  if (!val) return null;
+
+  if (typeof val === 'string') {
+    const s = val.trim().toLowerCase();
+    if (/^[a-h][1-8]$/.test(s)) return s;
+    // e.g. "b1b2" or "b1-c2"
+    const tail = s.slice(-2);
+    if (/^[a-h][1-8]$/.test(tail)) return tail;
+    return null;
+  }
+
+  if (Array.isArray(val) && val.length === 2) {
+    const [a, b] = val;
+    if (typeof a === 'number' && typeof b === 'number') {
+      return indexToSquare(a, b);
+    }
+    if (typeof a === 'string' && typeof b === 'string') {
+      const r = BOARD_ROWS.indexOf(a.toLowerCase());
+      const c = BOARD_COLS.indexOf(b);
+      if (r >= 0 && c >= 0) return BOARD_ROWS[r] + BOARD_COLS[c];
+    }
+    return null;
+  }
+
+  if (typeof val === 'object') {
+    const r =
+      val.row ?? val.r ?? val.rank ?? val.y ?? (typeof val[0] === 'number' ? val[0] : undefined);
+    const c =
+      val.col ?? val.c ?? val.file ?? val.x ?? (typeof val[1] === 'number' ? val[1] : undefined);
+
+    if (typeof r === 'number' && typeof c === 'number') {
+      return indexToSquare(r, c);
+    }
+
+    if (typeof r === 'string' && typeof c === 'string') {
+      const rr = BOARD_ROWS.indexOf(r.toLowerCase());
+      const cc = BOARD_COLS.indexOf(c);
+      if (rr >= 0 && cc >= 0) return BOARD_ROWS[rr] + BOARD_COLS[cc];
+    }
+  }
+
+  return null;
+}
+
+function normalizeLegalMoves(raw) {
+  if (!raw) return [];
+
+  let list = raw;
+
+  if (!Array.isArray(list) && typeof list === 'object') {
+    list = list.moves || list.legalMoves || list.legal || list.targets;
+  }
+
+  if (!Array.isArray(list)) return [];
+
+  const out = [];
+  for (const m of list) {
+    let sq = null;
+
+    if (typeof m === 'string') {
+      sq = valueToSquare(m);
+    } else if (Array.isArray(m)) {
+      sq = valueToSquare(m);
+    } else if (m && typeof m === 'object') {
+      sq =
+        valueToSquare(m.to) ||
+        valueToSquare(m.square) ||
+        valueToSquare(m.id) ||
+        valueToSquare(m.target) ||
+        valueToSquare(m.dest) ||
+        valueToSquare(m.pos) ||
+        valueToSquare(m.position) ||
+        valueToSquare(m.sq) ||
+        valueToSquare(m.cell) ||
+        valueToSquare(m.coord) ||
+        valueToSquare(m.coordinates) ||
+        valueToSquare(m.move) ||
+        valueToSquare(m);
+    }
+
+    if (sq && !out.includes(sq)) out.push(sq);
+  }
+
+  return out;
+}
+
+// ───────────────── ROBUST ENGINE CALL ─────────────────
+function getTurnVariants(turn, side) {
+  const t = normalizeTurn(turn) || 'white';
+  const sideName = side || turnToSide(t) || 'queens';
+  const variants = new Set();
+
+  variants.add(t); // 'white' | 'black'
+  variants.add(t === 'white' ? 'w' : 'b');
+  variants.add(sideName); // 'queens' | 'kings'
+
+  return Array.from(variants).filter(Boolean);
+}
+
+function robustGetLegalMoves(state, square, side) {
+  if (!state) return { moves: [], used: null };
+
+  if (typeof getLegalMoves !== 'function') {
+    // eslint-disable-next-line no-console
+    console.error(
+      '[engine] getLegalMoves is NOT a function. @engine exports =',
+      Object.keys(Engine)
+    );
+    return { moves: [], used: null };
+  }
+
+  const boards = [];
+  if (state.board) {
+    boards.push({ label: 'original', board: state.board });
+    if (Array.isArray(state.board)) {
+      const obj = toObjectBoard(state.board);
+      if (obj) boards.push({ label: 'object', board: obj });
+    } else if (typeof state.board === 'object') {
+      const arr = toArrayBoard(state.board);
+      if (arr) boards.push({ label: 'array', board: arr });
+    }
+  }
+
+  if (!boards.length) {
+    boards.push({ label: 'null', board: state.board });
+  }
+
+  const turns = getTurnVariants(state.turn, side);
+
+  for (const { label: boardLabel, board } of boards) {
+    for (const turn of turns) {
+      const candidate = {
+        ...state,
+        board,
+        turn,
+      };
+
+      try {
+        const raw = getLegalMoves(candidate, square);
+        const moves = normalizeLegalMoves(raw);
+
+        if (moves.length > 0) {
+          return { moves, used: { board: boardLabel, turn } };
+        }
+      } catch (err) {
+        // eslint-disable-next-line no-console
+        console.warn(
+          `[engine] getLegalMoves threw for board=${boardLabel}, turn=${turn}:`,
+          err
+        );
+      }
+    }
+  }
+
+  return { moves: [], used: null };
+}
+
+// ───────────────── SIDE EXTRACTION ─────────────────
+function extractSide(payload) {
+  if (!payload || typeof payload !== 'object') return null;
+
+  const candidates = [
+    payload.side,
+    payload.yourSide,
+    payload.playerSide,
+    payload.mySide,
+    payload.army,
+    payload.color,
+    payload.team,
+    payload.player?.side,
+    payload.player?.army,
+    payload.you?.side,
+    payload.state?.side,
+    payload.state?.yourSide,
+    payload.state?.playerSide,
+    payload.state?.mySide,
+    payload.state?.army,
+    payload.state?.color,
+    payload.game?.side,
+    payload.meta?.side,
+    payload.data?.side,
+  ];
+
+  for (const c of candidates) {
+    const s = normalizeSide(c);
+    if (s) return s;
+  }
+
+  const oppCandidates = [
+    payload.opponentSide,
+    payload.oppSide,
+    payload.opponent?.side,
+    payload.state?.opponentSide,
+    payload.state?.oppSide,
+  ];
+
+  for (const c of oppCandidates) {
+    const s = normalizeSide(c);
+    if (s) return s === 'queens' ? 'kings' : 'queens';
+  }
+
+  return null;
+}
 
 function formatCode(raw) {
   return String(raw || '')
@@ -41,10 +434,14 @@ export default function App() {
   const [legalMoves, setLegalMoves] = useState([]);
   const [lastMove, setLastMove] = useState(null);
   const [statusLine, setStatusLine] = useState('');
+  const [gameOver, setGameOver] = useState(null);
+  const [rematchWaiting, setRematchWaiting] = useState(false);
+  const [modifierToast, setModifierToast] = useState(null);
 
   const toastId = useRef(0);
   const autoJoined = useRef(false);
   const busyTimer = useRef(null);
+  const sideRef = useRef(null);
 
   const pushToast = (msg) => {
     const id = ++toastId.current;
@@ -52,6 +449,18 @@ export default function App() {
     window.setTimeout(() => {
       setToasts((t) => t.filter((x) => x.id !== id));
     }, 3500);
+  };
+
+  const applySide = (raw, source) => {
+    const s = normalizeSide(raw);
+    if (!s) return null;
+    if (sideRef.current !== s) {
+      // eslint-disable-next-line no-console
+      console.log(`[side] → ${s} (from ${source})`);
+      sideRef.current = s;
+      setSide(s);
+    }
+    return s;
   };
 
   const clearBusyTimer = () => {
@@ -76,32 +485,102 @@ export default function App() {
   };
 
   useEffect(() => {
+    // eslint-disable-next-line no-console
+    console.log('[engine] getLegalMoves typeof =', typeof getLegalMoves);
+
     const onConnect = () => setConnected(true);
     const onDisconnect = () => setConnected(false);
 
     const handleGameStart = (payload) => {
+      // eslint-disable-next-line no-console
+      console.log('[game_start] payload =', payload);
+
       const code = payload?.roomCode;
       if (code) setRoomCode(String(code).toUpperCase());
-      const mySide = payload?.side || 'queens';
-      setSide(mySide);
-      const st = payload?.state || payload?.gameState || {};
+
+      const payloadSide = extractSide(payload);
+      let finalSide = payloadSide || sideRef.current || 'queens';
+
+      if (!payloadSide && !sideRef.current) {
+        // eslint-disable-next-line no-console
+        console.error(
+          '[game_start] no side in payload and no cached side — defaulting to queens'
+        );
+      }
+
+      applySide(finalSide, 'game_start');
+
+      const rawState = payload?.state || payload?.gameState || {};
+      const st = normalizeState(rawState);
+      const initialTurn = normalizeTurn(st?.turn) || 'white';
+
+      if (!st?.board) {
+        // eslint-disable-next-line no-console
+        console.error(
+          '[game_start] NO BOARD in state. state keys =',
+          st ? Object.keys(st) : '(state is null)'
+        );
+      } else {
+        // eslint-disable-next-line no-console
+        console.log(
+          '[game_start] board type =',
+          Array.isArray(st.board) ? 'array' : typeof st.board,
+          'sample =',
+          Array.isArray(st.board) ? st.board[1] : st.board?.b1
+        );
+      }
+
       setGameState({
         ...st,
-        board: st.board ?? null,
-        turn: st.turn || mySide,
+        board: st?.board ?? null,
+        turn: initialTurn,
       });
+
       setSelectedSquare(null);
       setLegalMoves([]);
-      setLastMove(null);
+      setLastMove(extractLastMove(st));
       setStatusLine('');
+      setGameOver(null);
+      setRematchWaiting(false);
+      setModifierToast(null);
       setPhase('playing');
       stopBusy();
     };
 
-    const handleStateUpdate = (payload) => {
-      const next = payload?.state || payload?.gameState || payload;
+    const handleGameState = (payload) => {
+      const next = normalizeState(
+        payload?.state || payload?.gameState || payload
+      );
       if (!next || typeof next !== 'object') return;
-      setGameState((prev) => ({ ...(prev || {}), ...next }));
+
+      // eslint-disable-next-line no-console
+      console.log('[game_state]', next);
+
+      setGameState((prev) => {
+        const merged = { ...(prev || {}), ...next };
+        if (merged.turn === undefined) {
+          merged.turn = prev?.turn || 'white';
+        }
+        return merged;
+      });
+
+      setSelectedSquare(null);
+      setLegalMoves([]);
+      setLastMove(extractLastMove(next));
+      setStatusLine('');
+    };
+
+    const handleGameOver = (payload) => {
+      setGameOver(payload || {});
+      setSelectedSquare(null);
+      setLegalMoves([]);
+    };
+
+    const handleModifierTriggered = (payload) => {
+      const type = payload?.type;
+      if (type === 'ENRAGED_KING' || type === 'HEARTBROKEN_QUEEN') {
+        setModifierToast(type);
+      }
     };
 
     const handleError = (payload) => {
@@ -117,7 +596,10 @@ export default function App() {
     socket.on('disconnect', onDisconnect);
     socket.on('connect_error', handleError);
     socket.on('game_start', handleGameStart);
-    socket.on('state_update', handleStateUpdate);
+    socket.on('game_state', handleGameState);
+    socket.on('state_update', handleGameState);
+    socket.on('game_over', handleGameOver);
+    socket.on('modifier_triggered', handleModifierTriggered);
     socket.on('error', handleError);
 
     return () => {
@@ -125,7 +607,10 @@ export default function App() {
       socket.off('disconnect', onDisconnect);
       socket.off('connect_error', handleError);
       socket.off('game_start', handleGameStart);
-      socket.off('state_update', handleStateUpdate);
+      socket.off('game_state', handleGameState);
+      socket.off('state_update', handleGameState);
+      socket.off('game_over', handleGameOver);
+      socket.off('modifier_triggered', handleModifierTriggered);
       socket.off('error', handleError);
     };
   }, []);
@@ -142,6 +627,9 @@ export default function App() {
           return;
         }
         setRoomCode(String(res.roomCode).toUpperCase());
+
+        const ackSide = extractSide(res);
+        if (ackSide) applySide(ackSide, 'create_room ack');
       });
     };
 
@@ -168,6 +656,9 @@ export default function App() {
           return;
         }
         setRoomCode(String(res.roomCode).toUpperCase());
+
+        const ackSide = extractSide(res);
+        if (ackSide) applySide(ackSide, 'join_room ack');
       });
     };
 
@@ -198,7 +689,102 @@ export default function App() {
     }
   };
 
-  const handleSquareClick = () => {};
+  const resetToLobby = () => {
+    setPhase('lobby');
+    setRoomCode(null);
+    setSide(null);
+    sideRef.current = null;
+    setGameState(null);
+    setSelectedSquare(null);
+    setLegalMoves([]);
+    setLastMove(null);
+    setStatusLine('');
+    setGameOver(null);
+    setRematchWaiting(false);
+    setModifierToast(null);
+    setBusy(false);
+    clearBusyTimer();
+  };
+
+  const handleRematch = () => {
+    if (rematchWaiting) return;
+    socket.emit('request_rematch');
+    setRematchWaiting(true);
+  };
+
+  const handleReturnHome = () => {
+    socket.emit('leave_room');
+    resetToLobby();
+  };
+
+  const handleSquareClick = (square) => {
+    if (!gameState || !side || gameOver) return;
+
+    if (!gameState.board) {
+      // eslint-disable-next-line no-console
+      console.warn('[click] ignored: board is null');
+      return;
+    }
+
+    const turnSide = turnToSide(gameState.turn);
+    if (turnSide !== side) {
+      // eslint-disable-next-line no-console
+      console.log(
+        `[click blocked] turn=${gameState.turn}→${turnSide}, side=${side}, sq=${square}`
+      );
+      return;
+    }
+
+    const piece = pieceAt(gameState.board, square);
+    const code = getPieceCode(piece);
+
+    // ── MOVE ──
+    if (selectedSquare && legalMoves.includes(square)) {
+      const movingCode = getPieceCode(pieceAt(gameState.board, selectedSquare));
+      let promotionCode;
+
+      if (movingCode === 'WP' && square[0] === 'h') promotionCode = 'WN';
+      else if (movingCode === 'BP' && square[0] === 'a') promotionCode = 'BR';
+
+      const payload = { from: selectedSquare, to: square };
+      if (promotionCode) payload.promotionCode = promotionCode;
+
+      // eslint-disable-next-line no-console
+      console.log('[make_move]', payload);
+
+      socket.emit('make_move', payload);
+      setSelectedSquare(null);
+      setLegalMoves([]);
+      setStatusLine('');
+      return;
+    }
+
+    // ── SELECT ──
+    if (piece && isOwnPiece(code, side)) {
+      const { moves, used } = robustGetLegalMoves(gameState, square, side);
+
+      // eslint-disable-next-line no-console
+      console.log(
+        `[select] ${code}@${square} → moves=`,
+        moves,
+        'used=',
+        used
+      );
+
+      setSelectedSquare(square);
+      setLegalMoves(moves);
+      setStatusLine(
+        moves.length > 0
+          ? `${PIECE_NAMES[code] || code} at ${square} selected. Choose a highlighted square.`
+          : `${PIECE_NAMES[code] || code} at ${square} has no legal moves.`
+      );
+      return;
+    }
+
+    setSelectedSquare(null);
+    setLegalMoves([]);
+    setStatusLine('');
+  };
 
   const header = (
     <header className="flex items-center justify-between border-b border-borderPurple px-6 py-4">
@@ -233,23 +819,52 @@ export default function App() {
   );
 
   if (phase === 'playing') {
-    const myTurn = gameState?.turn === side;
+    const myTurn = turnToSide(gameState?.turn) === side;
+    const opponentSide =
+      side === 'queens' ? 'kings' : side === 'kings' ? 'queens' : null;
+
+    const enragedSquare = gameState?.enragedKingActive
+      ? findSquareByCodes(gameState.board, ['KW', 'KB'])
+      : null;
+    const heartbrokenSquare = gameState?.heartbrokenQueenActive
+      ? findSquareByCodes(gameState.board, ['QW', 'QB'])
+      : null;
+
     return (
       <div className="min-h-screen bg-bg text-white">
         {header}
         <GameScreen
           roomCode={roomCode}
           mySide={side}
-          opponentSide={side === 'queens' ? 'kings' : 'queens'}
+          opponentSide={opponentSide}
           state={gameState}
           selectedSquare={selectedSquare}
           legalMoves={legalMoves}
           lastMove={lastMove}
+          enragedSquare={enragedSquare}
+          heartbrokenSquare={heartbrokenSquare}
           onSquareClick={handleSquareClick}
           onCopyLink={handleCopy}
           statusLine={statusLine}
           myTurn={myTurn}
         />
+
+        <ModifierToast
+          type={modifierToast}
+          onDone={() => setModifierToast(null)}
+        />
+
+        {gameOver && (
+          <OutcomeModal
+            mySide={side}
+            winnerSide={gameOver.winnerSide}
+            outcome={gameOver.outcome}
+            rematchWaiting={rematchWaiting}
+            onRematch={handleRematch}
+            onHome={handleReturnHome}
+          />
+        )}
+
         {toastLayer}
       </div>
     );

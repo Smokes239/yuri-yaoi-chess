@@ -1,5 +1,4 @@
-import { useMemo } from 'react';
-
+// client/src/components/Sidebar.jsx
 const ARMIES = [
   { key: 'queens', label: "Queens' Army", color: 'White', codes: ['QW', 'QB'] },
   { key: 'kings', label: "Kings' Army", color: 'Black', codes: ['KW', 'KB'] },
@@ -63,29 +62,38 @@ function CrownIcon({ className = '' }) {
 }
 
 function flattenBoard(board) {
-  if (!Array.isArray(board)) return null;
-  const out = [];
-  for (const row of board) {
-    if (Array.isArray(row)) {
-      for (const cell of row) out.push(cell);
-    } else {
-      out.push(row);
+  if (!board) return null;
+
+  if (Array.isArray(board)) {
+    const out = [];
+    for (const row of board) {
+      if (Array.isArray(row)) {
+        for (const cell of row) out.push(cell);
+      } else {
+        out.push(row);
+      }
     }
+    return out;
   }
-  return out;
+
+  if (typeof board === 'object') return Object.values(board);
+
+  return null;
+}
+
+function cellCode(cell) {
+  if (!cell) return '';
+  if (typeof cell === 'string') return cell.toUpperCase();
+  return String(cell.code || cell.piece || cell.type || '').toUpperCase();
 }
 
 function countRoyals(board, codes) {
   const flat = flattenBoard(board);
   if (!flat) return 2;
+
   let n = 0;
   for (const cell of flat) {
-    if (!cell) continue;
-    const raw =
-      typeof cell === 'string'
-        ? cell
-        : cell.code || cell.piece || cell.type || '';
-    if (codes.includes(String(raw).toUpperCase())) n += 1;
+    if (codes.includes(cellCode(cell))) n += 1;
   }
   return n;
 }
@@ -98,13 +106,10 @@ function royalStatus(key, n) {
 }
 
 export default function Sidebar({ state, roomCode, onCopyLink }) {
-  const counts = useMemo(() => {
-    const board = state?.board ?? null;
-    return ARMIES.reduce((acc, a) => {
-      acc[a.key] = countRoyals(board, a.codes);
-      return acc;
-    }, {});
-  }, [state?.board]);
+  const counts = ARMIES.reduce((acc, a) => {
+    acc[a.key] = countRoyals(state?.board, a.codes);
+    return acc;
+  }, {});
 
   const handleCopy = () => {
     if (typeof onCopyLink === 'function') onCopyLink();
