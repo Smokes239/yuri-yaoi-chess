@@ -1,29 +1,43 @@
 // client/src/components/ModifierToast.jsx
-import { useEffect } from 'react';
+import React from 'react';
 
 const MESSAGES = {
-  ENRAGED_KING:
-    'A King is enraged! The surviving King moves like a Queen.',
-  HEARTBROKEN_QUEEN:
-    "A Queen is heartbroken! The surviving Queen's range is halved.",
+  ENRAGED_KING: 'A King is enraged! The surviving King moves like a Queen.',
+  HEARTBROKEN_QUEEN: "A Queen is heartbroken! The surviving Queen's range is halved.",
 };
 
-export default function ModifierToast({ type, onDone }) {
-  useEffect(() => {
-    if (!type) return undefined;
-
-    const timer = window.setTimeout(() => {
-      if (typeof onDone === 'function') onDone();
-    }, 3000);
-
-    return () => window.clearTimeout(timer);
-  }, [type]);
-
-  if (!type || !MESSAGES[type]) return null;
+export default function ModifierToast({ toast }) {
+  if (!toast) return null;
+  const text = MESSAGES[toast.type];
+  if (!text) return null;
 
   return (
-    <div className="fixed left-1/2 top-4 z-50 w-[min(92vw,560px)] -translate-x-1/2 rounded-xl border border-accentPink/40 bg-card px-4 py-3 text-center text-sm text-white/90 shadow-[0_0_30px_rgba(244,167,216,0.18)]">
-      {MESSAGES[type]}
+    <div
+      style={{
+        position: 'fixed',
+        top: 24,
+        left: '50%',
+        transform: 'translateX(-50%)',
+        zIndex: 1000,
+        pointerEvents: 'none',
+      }}
+    >
+      <div
+        style={{
+          background: 'linear-gradient(135deg, #3a1d4d 0%, #4a2361 100%)',
+          border: '1px solid #f4a7d8',
+          borderRadius: 14,
+          padding: '14px 24px',
+          color: '#f4eefc',
+          fontSize: 14,
+          fontWeight: 600,
+          boxShadow: '0 8px 32px rgba(244,167,216,0.35), 0 0 60px rgba(244,167,216,0.15)',
+          textAlign: 'center',
+          maxWidth: 420,
+        }}
+      >
+        {text}
+      </div>
     </div>
   );
 }
