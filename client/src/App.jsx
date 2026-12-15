@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { socket } from './socket';
-import GameScreen from './components/GameScreen';
+import GameScreen from './screens/GameScreen';
 
 function formatCode(raw) {
   return String(raw || '')
