@@ -1,4 +1,4 @@
-import React, { useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Piece from './Piece';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -13,6 +13,26 @@ function getPieceCodeSafe(piece) {
   if (!piece) return '';
   if (typeof piece === 'string') return piece.toUpperCase();
   return String(piece.code || piece.piece || piece.type || '').toUpperCase();
+}
+
+function pieceAt(board, id) {
+  if (!board) return null;
+
+  if (Array.isArray(board)) {
+    const c = FILES.indexOf(id[0]);
+    const r = RANKS.indexOf(id[1]);
+    const row = board[r];
+    return row ? row[c] ?? null : null;
+  }
+
+  return board[id] ?? null;
+}
+
+function findSquareAt(x, y) {
+  const el = document.elementFromPoint(x, y);
+  if (!el) return null;
+  const sqEl = el.closest('[data-square]');
+  return sqEl ? sqEl.getAttribute('data-square') : null;
 }
 
 // Chess.com-inspired palette
@@ -30,19 +50,7 @@ const PREMOVE_LEGAL_DOT = 'rgba(170, 40, 40, 0.55)';
 const PREMOVE_LEGAL_RING = 'rgba(170, 40, 40, 0.65)';
 
 const BOARD_SIZE = 'min(76vmin, 640px)';
-
-function pieceAt(board, id) {
-  if (!board) return null;
-
-  if (Array.isArray(board)) {
-    const c = FILES.indexOf(id[0]);
-    const r = RANKS.indexOf(id[1]);
-    const row = board[r];
-    return row ? row[c] ?? null : null;
-  }
-
-  return board[id] ?? null;
-}
+const DRAG_THRESHOLD_PX = 6;
 
 const flameBadge = {
   position: 'absolute',
@@ -92,8 +100,98 @@ export default function Board({
 
   const gridRef = useRef(null);
   const dragRef = useRef(null);
-  const suppressClickRef = useRef(false);
+  const onSquareClickRef = useRef(onSquareClick);
   const [dragState, setDragState] = useState(null);
+
+  // Keep the latest onSquareClick in a ref so the window-level drag handlers
+  // (mounted once) never read a stale closure.
+  useEffect(() => {
+    onSquareClickRef.current = onSquareClick;
+  }, [onSquareClick]);
+
+  // Window-level pointer tracking for drags. Mounted once — drags continue to
+  // work even if the cursor leaves the board before release.
+  useEffect(() => {
+    const handleMove = (e) => {
+      const d = dragRef.current;
+      if (!d || d.pointerId !== e.pointerId) return;
+      if (!d.draggable) return;
+
+      if (!d.active) {
+        const dx = e.clientX - d.startX;
+        const dy = e.clientY - d.startY;
+        if (Math.hypot(dx, dy) < DRAG_THRESHOLD_PX) return;
+        d.active = true;
+        // Reuse the existing selection path so legal moves / premove targets
+        // and the piece highlight appear exactly as they do on a click.
+        if (onSquareClickRef.current) onSquareClickRef.current(d.from);
+      }
+
+      const rect = gridRef.current ? gridRef.current.getBoundingClientRect() : null;
+      const size = rect ? rect.width / 8 : 60;
+
+      setDragState({
+        from: d.from,
+        piece: d.piece,
+        x: e.clientX,
+        y: e.clientY,
+        size,
+      });
+    };
+
+    const handleUp = (e) => {
+      const d = dragRef.current;
+      if (!d || d.pointerId !== e.pointerId) return;
+      dragRef.current = null;
+
+      if (d.active) {
+        // Drag release — drop on the square under the pointer, if any.
+        setDragState(null);
+        const target = findSquareAt(e.clientX, e.clientY);
+        if (target && target !== d.from && onSquareClickRef.current) {
+          onSquareClickRef.current(target);
+        }
+      } else {
+        // Plain click (pointer never crossed the drag threshold).
+        if (onSquareClickRef.current) onSquareClickRef.current(d.downSquare);
+      }
+    };
+
+    const handleCancel = (e) => {
+      const d = dragRef.current;
+      if (!d || d.pointerId !== e.pointerId) return;
+      dragRef.current = null;
+      if (d.active) setDragState(null);
+    };
+
+    window.addEventListener('pointermove', handleMove);
+    window.addEventListener('pointerup', handleUp);
+    window.addEventListener('pointercancel', handleCancel);
+    return () => {
+      window.removeEventListener('pointermove', handleMove);
+      window.removeEventListener('pointerup', handleUp);
+      window.removeEventListener('pointercancel', handleCancel);
+    };
+  }, []);
+
+  const handlePointerDown = (e, id) => {
+    if (e.button !== 0) return; // left button only
+
+    const piece = pieceAt(board, id);
+    const code = getPieceCodeSafe(piece);
+    const isOwn = ownCodes.includes(code);
+
+    dragRef.current = {
+      downSquare: id,
+      from: id,
+      startX: e.clientX,
+      startY: e.clientY,
+      pointerId: e.pointerId,
+      piece,
+      draggable: !!piece && isOwn,
+      active: false,
+    };
+  };
 
   const isPremoveSquare = (id) =>
     pmList.some((pm) => pm && (pm.from === id || pm.to === id));
@@ -106,119 +204,6 @@ export default function Board({
   const flipped = orientation === 'queens';
   const displayRanks = flipped ? [...RANKS].reverse() : [...RANKS];
   const displayFiles = flipped ? [...FILES] : [...FILES].reverse();
-
-  const handleClick = (id) => {
-    if (suppressClickRef.current) {
-      suppressClickRef.current = false;
-      return;
-    }
-    if (onSquareClick) onSquareClick(id);
-  };
-
-  const handlePointerDown = (e, id) => {
-    if (e.button !== 0) return; // left button only
-    suppressClickRef.current = false;
-
-    const piece = pieceAt(board, id);
-    const code = getPieceCodeSafe(piece);
-    if (!piece || !ownCodes.includes(code)) return; // only drag own pieces
-
-    dragRef.current = {
-      from: id,
-      startX: e.clientX,
-      startY: e.clientY,
-      pointerId: e.pointerId,
-      piece,
-      active: false,
-    };
-
-    if (gridRef.current && gridRef.current.setPointerCapture) {
-      try {
-        gridRef.current.setPointerCapture(e.pointerId);
-      } catch {}
-    }
-  };
-
-  const handlePointerMove = (e) => {
-    const d = dragRef.current;
-    if (!d || d.pointerId !== e.pointerId) return;
-
-    if (!d.active) {
-      const dx = e.clientX - d.startX;
-      const dy = e.clientY - d.startY;
-      if (Math.hypot(dx, dy) < 5) return; // threshold so clicks still work
-      d.active = true;
-      suppressClickRef.current = true;
-      // Reuse the existing click selection to compute legal targets + highlight.
-      if (onSquareClick) onSquareClick(d.from);
-    }
-
-    const rect = gridRef.current ? gridRef.current.getBoundingClientRect() : null;
-    const size = rect ? rect.width / 8 : 60;
-
-    setDragState({
-      from: d.from,
-      piece: d.piece,
-      x: e.clientX,
-      y: e.clientY,
-      size,
-    });
-  };
-
-  const findSquareAt = (x, y) => {
-    const el = document.elementFromPoint(x, y);
-    if (!el) return null;
-    const sqEl = el.closest('[data-square]');
-    return sqEl ? sqEl.getAttribute('data-square') : null;
-  };
-
-  const handlePointerUp = (e) => {
-    const d = dragRef.current;
-    if (!d || d.pointerId !== e.pointerId) return;
-    dragRef.current = null;
-
-    if (gridRef.current && gridRef.current.releasePointerCapture) {
-      try {
-        gridRef.current.releasePointerCapture(e.pointerId);
-      } catch {}
-    }
-
-    if (!d.active) {
-      // It was a plain click — let the normal click event handle it.
-      return;
-    }
-
-    setDragState(null);
-
-    const target = findSquareAt(e.clientX, e.clientY);
-    if (target && target !== d.from) {
-      const isLegal = legal.includes(target) || premoveLegal.includes(target);
-      if (isLegal && onSquareClick) onSquareClick(target);
-    }
-
-    // Suppress the click that may fire after a drag release.
-    suppressClickRef.current = true;
-    window.setTimeout(() => {
-      suppressClickRef.current = false;
-    }, 0);
-  };
-
-  const handlePointerCancel = (e) => {
-    const d = dragRef.current;
-    if (!d || d.pointerId !== e.pointerId) return;
-    dragRef.current = null;
-
-    if (gridRef.current && gridRef.current.releasePointerCapture) {
-      try {
-        gridRef.current.releasePointerCapture(e.pointerId);
-      } catch {}
-    }
-
-    if (d.active) {
-      setDragState(null);
-    }
-    suppressClickRef.current = false;
-  };
 
   return (
     <div
@@ -237,9 +222,6 @@ export default function Board({
     >
       <div
         ref={gridRef}
-        onPointerMove={handlePointerMove}
-        onPointerUp={handlePointerUp}
-        onPointerCancel={handlePointerCancel}
         onDragStart={(e) => e.preventDefault()}
         style={{
           display: 'grid',
@@ -273,14 +255,17 @@ export default function Board({
             const showRankLabel = fIdx === 0;
 
             const isDragSource = dragState && dragState.from === id;
-            const cellCursor = dragState ? 'grabbing' : isOwn ? 'grab' : 'pointer';
+            const cellCursor = dragState
+              ? 'grabbing'
+              : isOwn
+              ? 'grab'
+              : 'pointer';
 
             return (
               <div
                 key={id}
                 data-square={id}
                 onPointerDown={(e) => handlePointerDown(e, id)}
-                onClick={() => handleClick(id)}
                 style={{
                   position: 'relative',
                   display: 'flex',
