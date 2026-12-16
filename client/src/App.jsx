@@ -9,6 +9,14 @@ const getLegalMoves =
   Engine.default?.getLegalMoves ||
   Engine.default;
 
+const applyMove =
+  Engine.applyMove ||
+  Engine.default?.applyMove;
+
+const getGameStatus =
+  Engine.getGameStatus ||
+  Engine.default?.getGameStatus;
+
 const BOARD_FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const BOARD_RANKS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
@@ -393,6 +401,27 @@ function robustGetLegalMoves(state, square, side) {
   return { moves: [], used: null };
 }
 
+// Build a "planning" state by applying queued premoves on top of the real
+// state. Returns the furthest valid planning state plus the premoves that
+// actually applied. Used for chaining premove selection and for rendering.
+function buildPlanning(state, premoves) {
+  if (!state || !state.board || typeof applyMove !== 'function') {
+    return { planningState: state, validPremoves: [] };
+  }
+  let st = state;
+  const valid = [];
+  for (const pm of premoves || []) {
+    if (!pm || !pm.from || !pm.to) break;
+    try {
+      st = applyMove(st, pm.from, pm.to, pm.promotionCode);
+      valid.push(pm);
+    } catch {
+      break;
+    }
+  }
+  return { planningState: st, validPremoves: valid };
+}
+
 function extractSide(payload) {
   if (!payload || typeof payload !== 'object') return null;
 
@@ -462,10 +491,18 @@ export default function App() {
   const [rematchWaiting, setRematchWaiting] = useState(false);
   const [modifierToast, setModifierToast] = useState(null);
 
+  // Premoves
+  const [premoves, setPremoves] = useState([]);
+  const [premoveSelected, setPremoveSelected] = useState(null);
+  const [premoveLegalMoves, setPremoveLegalMoves] = useState([]);
+
   const toastId = useRef(0);
   const autoJoined = useRef(false);
   const busyTimer = useRef(null);
   const sideRef = useRef(null);
+  const premovesRef = useRef([]);
+  const gameStateRef = useRef(null);
+  const gameOverRef = useRef(null);
 
   const pushToast = (msg) => {
     const id = ++toastId.current;
@@ -473,6 +510,17 @@ export default function App() {
     window.setTimeout(() => {
       setToasts((t) => t.filter((x) => x.id !== id));
     }, 3500);
+  };
+
+  const updatePremoves = (next) => {
+    const val = typeof next === 'function' ? next(premovesRef.current) : next;
+    premovesRef.current = val;
+    setPremoves(val);
+  };
+
+  const clearPremoveSelection = () => {
+    setPremoveSelected(null);
+    setPremoveLegalMoves([]);
   };
 
   const applySide = (raw, source) => {
@@ -520,7 +568,8 @@ export default function App() {
         console.error(
           '[game_start] could not extract side. payload.side =',
           payload?.side,
-          '| payload keys =', payload ? Object.keys(payload) : '(none)'
+          '| payload keys =',
+          payload ? Object.keys(payload) : '(none)'
         );
       }
 
@@ -537,7 +586,10 @@ export default function App() {
         '| normalizedTurn =', initialTurn
       );
 
-      setGameState({ ...st, board: st?.board ?? null, turn: initialTurn });
+      const newGameState = { ...st, board: st?.board ?? null, turn: initialTurn };
+      gameStateRef.current = newGameState;
+      gameOverRef.current = null;
+      setGameState(newGameState);
       setActiveTimeControl(payload?.timeControl || null);
       setClocks(payload?.clocks || null);
       setSelectedSquare(null);
@@ -547,6 +599,8 @@ export default function App() {
       setGameOver(null);
       setRematchWaiting(false);
       setModifierToast(null);
+      updatePremoves([]);
+      clearPremoveSelection();
       setPhase('playing');
       stopBusy();
     };
@@ -559,16 +613,46 @@ export default function App() {
       if (payload?.clocks) setClocks(payload.clocks);
       if (payload?.timeControl) setActiveTimeControl(payload.timeControl);
 
-      setGameState((prev) => {
-        const merged = { ...(prev || {}), ...next };
-        if (merged.turn === undefined) merged.turn = prev?.turn || 'white';
-        return merged;
-      });
+      const prev = gameStateRef.current || {};
+      const merged = { ...prev, ...next };
+      if (merged.turn === undefined) merged.turn = prev.turn || 'white';
+      gameStateRef.current = merged;
+      setGameState(merged);
 
       setSelectedSquare(null);
       setLegalMoves([]);
       setLastMove(extractLastMove(next));
       setStatusLine('');
+
+      // Auto-execute queued premoves when it becomes our turn.
+      try {
+        const turnSide = turnToSide(merged.turn);
+        const statusOver =
+          typeof getGameStatus === 'function' && merged.capturedRoyals
+            ? !!getGameStatus(merged)?.over
+            : false;
+
+        if (
+          turnSide === sideRef.current &&
+          premovesRef.current.length > 0 &&
+          !gameOverRef.current &&
+          !statusOver
+        ) {
+          const pm = premovesRef.current[0];
+          const { moves } = robustGetLegalMoves(merged, pm.from, sideRef.current);
+          if (moves.includes(pm.to)) {
+            const movePayload = { from: pm.from, to: pm.to };
+            if (pm.promotionCode) movePayload.promotionCode = pm.promotionCode;
+            socket.emit('make_move', movePayload);
+            updatePremoves((q) => q.slice(1));
+          } else {
+            updatePremoves([]);
+          }
+          clearPremoveSelection();
+        }
+      } catch (err) {
+        console.warn('[premove] auto-execute failed:', err);
+      }
     };
 
     const handleGameOver = (payload) => {
@@ -593,14 +677,18 @@ export default function App() {
         '| mySide =', sideRef.current
       );
 
-      setGameOver({
+      const go = {
         winnerSide: winnerSide || rawWinner,
         outcome: outcome || rawOutcome,
         reason: payload?.reason || null,
-      });
+      };
+      gameOverRef.current = go;
+      setGameOver(go);
 
       setSelectedSquare(null);
       setLegalMoves([]);
+      updatePremoves([]);
+      clearPremoveSelection();
     };
 
     const handleModifierTriggered = (payload) => {
@@ -726,6 +814,8 @@ export default function App() {
     setSide(null);
     sideRef.current = null;
     setGameState(null);
+    gameStateRef.current = null;
+    gameOverRef.current = null;
     setActiveTimeControl(null);
     setClocks(null);
     setSelectedSquare(null);
@@ -736,6 +826,8 @@ export default function App() {
     setRematchWaiting(false);
     setModifierToast(null);
     setBusy(false);
+    updatePremoves([]);
+    clearPremoveSelection();
     clearBusyTimer();
   };
 
@@ -750,47 +842,95 @@ export default function App() {
     resetToLobby();
   };
 
+  const handlePremoveCancel = () => {
+    updatePremoves([]);
+    clearPremoveSelection();
+    setStatusLine('');
+  };
+
   const handleSquareClick = (square) => {
     if (!gameState || !side || gameOver) return;
     if (!gameState.board) return;
 
     const turnSide = turnToSide(gameState.turn);
-    if (turnSide !== side) return;
+    if (!turnSide) return;
 
-    const piece = pieceAt(gameState.board, square);
-    const code = getPieceCode(piece);
+    const isMyTurn = turnSide === side;
 
-    if (selectedSquare && legalMoves.includes(square)) {
-      const movingCode = getPieceCode(pieceAt(gameState.board, selectedSquare));
+    if (isMyTurn) {
+      const piece = pieceAt(gameState.board, square);
+      const code = getPieceCode(piece);
 
-      let promotionCode;
-      if (movingCode === 'WP' && square[1] === '8') promotionCode = 'WN';
-      else if (movingCode === 'BP' && square[1] === '1') promotionCode = 'BR';
+      if (selectedSquare && legalMoves.includes(square)) {
+        const movingCode = getPieceCode(pieceAt(gameState.board, selectedSquare));
 
-      const payload = { from: selectedSquare, to: square };
-      if (promotionCode) payload.promotionCode = promotionCode;
+        let promotionCode;
+        if (movingCode === 'WP' && square[1] === '8') promotionCode = 'WN';
+        else if (movingCode === 'BP' && square[1] === '1') promotionCode = 'BR';
 
-      socket.emit('make_move', payload);
+        const payload = { from: selectedSquare, to: square };
+        if (promotionCode) payload.promotionCode = promotionCode;
+
+        socket.emit('make_move', payload);
+        setSelectedSquare(null);
+        setLegalMoves([]);
+        setStatusLine('');
+        return;
+      }
+
+      if (piece && isOwnPiece(code, side)) {
+        const { moves } = robustGetLegalMoves(gameState, square, side);
+        setSelectedSquare(square);
+        setLegalMoves(moves);
+        setStatusLine(
+          moves.length > 0
+            ? `${PIECE_NAMES[code] || code} at ${square} selected. Choose a highlighted square.`
+            : `${PIECE_NAMES[code] || code} at ${square} has no legal moves.`
+        );
+        return;
+      }
+
       setSelectedSquare(null);
       setLegalMoves([]);
       setStatusLine('');
       return;
     }
 
+    // Premove mode — opponent's turn.
+    const { planningState } = buildPlanning(gameState, premoves);
+    const board = planningState?.board || gameState.board;
+    const piece = pieceAt(board, square);
+    const code = getPieceCode(piece);
+
+    if (premoveSelected && premoveLegalMoves.includes(square)) {
+      const movingCode = getPieceCode(pieceAt(board, premoveSelected));
+
+      let promotionCode;
+      if (movingCode === 'WP' && square[1] === '8') promotionCode = 'WN';
+      else if (movingCode === 'BP' && square[1] === '1') promotionCode = 'BR';
+
+      const pm = { from: premoveSelected, to: square };
+      if (promotionCode) pm.promotionCode = promotionCode;
+
+      updatePremoves((q) => [...q, pm]);
+      clearPremoveSelection();
+      setStatusLine('');
+      return;
+    }
+
     if (piece && isOwnPiece(code, side)) {
-      const { moves } = robustGetLegalMoves(gameState, square, side);
-      setSelectedSquare(square);
-      setLegalMoves(moves);
+      const { moves } = robustGetLegalMoves(planningState, square, side);
+      setPremoveSelected(square);
+      setPremoveLegalMoves(moves);
       setStatusLine(
         moves.length > 0
-          ? `${PIECE_NAMES[code] || code} at ${square} selected. Choose a highlighted square.`
-          : `${PIECE_NAMES[code] || code} at ${square} has no legal moves.`
+          ? `Premove: ${PIECE_NAMES[code] || code} at ${square}. Choose a destination (right-click to cancel).`
+          : `Premove: ${PIECE_NAMES[code] || code} at ${square} has no moves.`
       );
       return;
     }
 
-    setSelectedSquare(null);
-    setLegalMoves([]);
+    clearPremoveSelection();
     setStatusLine('');
   };
 
@@ -889,6 +1029,15 @@ export default function App() {
       ? findSquareByCodes(gameState.board, ['QW', 'QB'])
       : null;
 
+    // Only show the virtual (planning) board while it's the opponent's turn
+    // and premoves are queued. On our own turn we always show the real board.
+    const { planningState } = buildPlanning(gameState, premoves);
+    const isOpponentTurn = turnToSide(gameState?.turn) !== side;
+    const displayBoard =
+      isOpponentTurn && premoves.length > 0
+        ? planningState?.board || gameState?.board
+        : gameState?.board;
+
     return (
       <div className="min-h-screen bg-[#262421] text-white">
         {header}
@@ -898,12 +1047,17 @@ export default function App() {
           mySide={side}
           opponentSide={opponentSide}
           state={gameState}
+          displayBoard={displayBoard}
           selectedSquare={selectedSquare}
           legalMoves={legalMoves}
           lastMove={lastMove}
           enragedSquare={enragedSquare}
           heartbrokenSquare={heartbrokenSquare}
+          premoves={premoves}
+          premoveSelected={premoveSelected}
+          premoveLegalMoves={premoveLegalMoves}
           onSquareClick={handleSquareClick}
+          onPremoveCancel={handlePremoveCancel}
           onCopyLink={handleCopy}
           statusLine={statusLine}
           myTurn={myTurn}

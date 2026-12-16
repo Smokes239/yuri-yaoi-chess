@@ -12,6 +12,12 @@ const LAST_MOVE_OVERLAY = 'rgba(255, 255, 51, 0.38)';
 const LEGAL_DOT = 'rgba(32, 30, 27, 0.24)';
 const LEGAL_CAPTURE_RING = 'rgba(32, 30, 27, 0.42)';
 
+// Premove palette (slight red tint)
+const PREMOVE_OVERLAY = 'rgba(200, 70, 70, 0.35)';
+const PREMOVE_SELECTED_BG = '#f27c7c';
+const PREMOVE_LEGAL_DOT = 'rgba(170, 40, 40, 0.55)';
+const PREMOVE_LEGAL_RING = 'rgba(170, 40, 40, 0.65)';
+
 const BOARD_SIZE = 'min(76vmin, 640px)';
 
 function pieceAt(board, id) {
@@ -60,10 +66,19 @@ export default function Board({
   lastMove,
   enragedSquare,
   heartbrokenSquare,
+  premoves,
+  premoveSelected,
+  premoveLegalMoves,
   onSquareClick,
+  onPremoveCancel,
   orientation = 'kings',
 }) {
   const legal = legalMoves || [];
+  const premoveLegal = premoveLegalMoves || [];
+  const pmList = premoves || [];
+
+  const isPremoveSquare = (id) =>
+    pmList.some((pm) => pm && (pm.from === id || pm.to === id));
 
   // Kings' perspective: Kings' Army (rank 8) at bottom.
   // Top-to-bottom ranks: 1 -> 8. Left-to-right files: h -> a.
@@ -83,6 +98,10 @@ export default function Board({
         borderRadius: 6,
         overflow: 'hidden',
         boxShadow: '0 10px 30px rgba(0, 0, 0, 0.55)',
+      }}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        if (onPremoveCancel) onPremoveCancel();
       }}
     >
       <div
@@ -104,10 +123,13 @@ export default function Board({
             const rankIndex = RANKS.indexOf(rank);
             const isDark = (rankIndex + fileIndex) % 2 === 0;
 
-            const isSelected = selectedSquare === id;
-            const isLegal = legal.includes(id);
+            const isPremoveSel = premoveSelected === id;
+            const isSelected = selectedSquare === id || isPremoveSel;
+            const isLegal = legal.includes(id) || premoveLegal.includes(id);
+            const isPremoveLegal = premoveLegal.includes(id);
             const isOccupied = !!piece;
             const isLast = lastMove && (lastMove.from === id || lastMove.to === id);
+            const isPremoveSq = isPremoveSquare(id);
 
             const showFileLabel = rIdx === 7;
             const showRankLabel = fIdx === 0;
@@ -121,7 +143,9 @@ export default function Board({
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'center',
-                  background: isSelected
+                  background: isPremoveSel
+                    ? PREMOVE_SELECTED_BG
+                    : isSelected
                     ? SELECTED_BG
                     : isDark
                     ? DARK_SQUARE
@@ -129,12 +153,12 @@ export default function Board({
                   cursor: 'pointer',
                 }}
               >
-                {isLast && !isSelected && (
+                {(isLast || isPremoveSq) && !isSelected && (
                   <div
                     style={{
                       position: 'absolute',
                       inset: 0,
-                      background: LAST_MOVE_OVERLAY,
+                      background: isPremoveSq ? PREMOVE_OVERLAY : LAST_MOVE_OVERLAY,
                       pointerEvents: 'none',
                     }}
                   />
@@ -200,7 +224,7 @@ export default function Board({
                       height: '28%',
                       transform: 'translate(-50%, -50%)',
                       borderRadius: '50%',
-                      background: LEGAL_DOT,
+                      background: isPremoveLegal ? PREMOVE_LEGAL_DOT : LEGAL_DOT,
                       pointerEvents: 'none',
                       zIndex: 1,
                     }}
@@ -217,7 +241,9 @@ export default function Board({
                       height: '84%',
                       transform: 'translate(-50%, -50%)',
                       borderRadius: '50%',
-                      border: `4px solid ${LEGAL_CAPTURE_RING}`,
+                      border: `4px solid ${
+                        isPremoveLegal ? PREMOVE_LEGAL_RING : LEGAL_CAPTURE_RING
+                      }`,
                       boxSizing: 'border-box',
                       pointerEvents: 'none',
                       zIndex: 1,

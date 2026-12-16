@@ -90,12 +90,17 @@ export default function GameScreen({
   mySide,
   opponentSide,
   state,
+  displayBoard,
   selectedSquare,
   legalMoves,
   lastMove,
   enragedSquare,
   heartbrokenSquare,
+  premoves,
+  premoveSelected,
+  premoveLegalMoves,
   onSquareClick,
+  onPremoveCancel,
   onCopyLink,
   statusLine,
   myTurn,
@@ -107,7 +112,7 @@ export default function GameScreen({
   clocks,
   timeControl,
 }) {
-  const board = state?.board;
+  const board = displayBoard ?? state?.board;
 
   const [liveClocks, setLiveClocks] = useState({
     QUEENS_ARMY: 0,
@@ -210,7 +215,11 @@ export default function GameScreen({
               lastMove={lastMove}
               enragedSquare={enragedSquare}
               heartbrokenSquare={heartbrokenSquare}
+              premoves={premoves}
+              premoveSelected={premoveSelected}
+              premoveLegalMoves={premoveLegalMoves}
               onSquareClick={onSquareClick}
+              onPremoveCancel={onPremoveCancel}
               orientation={mySide}
             />
           </div>
@@ -218,6 +227,12 @@ export default function GameScreen({
           <div style={{ minHeight: 20, fontSize: 13, color: '#a3a2a0', padding: '0 4px', textAlign: 'center' }}>
             {statusLine}
           </div>
+
+          {premoves && premoves.length > 0 && (
+            <div style={{ fontSize: 12, color: '#e08a8a', padding: '0 4px', textAlign: 'center' }}>
+              {premoves.length} premove{premoves.length > 1 ? 's' : ''} queued — right-click the board to cancel
+            </div>
+          )}
 
           <div style={{ ...barStyle, justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
