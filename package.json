@@ -3,6 +3,12 @@
   "version": "1.0.2",
   "description": "Custom chess variant engine for YURI vs YAOI Chess",
   "main": "shared/engine.js",
+  "scripts": {
+    "install:all": "cd server && npm install && cd ../client && npm install",
+    "build": "cd client && npm run build",
+    "start": "node server/index.js",
+    "test": "node --test"
+  },
   "repository": {
     "type": "git",
     "url": "https://github.com/Smokes239/yuri-yaoi-chess.git"
