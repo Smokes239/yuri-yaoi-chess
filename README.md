@@ -6,21 +6,23 @@ A two-player real-time chess variant: Queens Army (Yuri) vs Kings Army (Yaoi), w
 
 ## Rules
 
-### Board layout
+## Board layout
 
-8x8 board. Files `a`–`h`, ranks `1`–`8`. Queens Army starts on ranks 1–2; Kings Army starts on ranks 7–8.
+Coordinates: rows `a`–`h` top-to-bottom, columns `1`–`8` left-to-right (`a1` top-left, `h8` bottom-right).
+
+- **Queens' Army (White):** `WN` White Knight, `WP` White Pawn, `QW` white-colored Queen, `QB` black-colored Queen
+- **Kings' Army (Black):** `BR` Black Rook, `BP` Black Pawn, `KW` white-colored King, `KB` black-colored King
 
 ```text
-8  R N B Q K B N R   Kings Army (Yaoi)
-7  P P P P P P P P
-6  . . . . . . . .
-5  . . . . . . . .
-4  . . . . . . . .
-3  . . . . . . . .
-2  p p p p p p p p
-1  r n b q k b n r   Queens Army (Yuri)
-   a b c d e f g h
-```
+  1 2 3 4 5 6 7 8
+a WN WN WN QB QW WN WN WN
+b WP WP WP WP WP WP WP WP
+c  .  .  .  .  .  .  .  .
+d  .  .  .  .  .  .  .  .
+e  .  .  .  .  .  .  .  .
+f  .  .  .  .  .  .  .  .
+g BP BP BP BP BP BP BP BP
+h BR BR BR KB KW BR BR BR
 
 ### Piece codes
 
