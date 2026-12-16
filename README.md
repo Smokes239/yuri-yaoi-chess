@@ -1,20 +1,20 @@
 # YURI vs YAOI Chess
 
-A two-player real-time chess variant: Queens Army (Yuri) vs Kings Army (Yaoi), with Enraged King and Heartbroken Queen modifiers.
+A two-player real-time custom chess variant: **Queens' Army (Yuri / White)** vs **Kings' Army (Yaoi / Black)**. Two armies, four royals — capture both opposing royals to win, with **Enraged King** and **Heartbroken Queen** modifiers.
 
 ![YURI vs YAOI Chess Screenshot](docs/screenshot.png)
 
 ## Rules
 
-## Board layout
+### Board layout
 
 Coordinates: rows `a`–`h` top-to-bottom, columns `1`–`8` left-to-right (`a1` top-left, `h8` bottom-right).
 
-- **Queens' Army (White):** `WN` White Knight, `WP` White Pawn, `QW` white-colored Queen, `QB` black-colored Queen
-- **Kings' Army (Black):** `BR` Black Rook, `BP` Black Pawn, `KW` white-colored King, `KB` black-colored King
+- **Queens' Army (White / Yuri):** `WN` White Knight, `WP` White Pawn, `QW` white-colored Queen, `QB` black-colored Queen
+- **Kings' Army (Black / Yaoi):** `BR` Black Rook, `BP` Black Pawn, `KW` white-colored King, `KB` black-colored King
 
 ```text
-  1 2 3 4 5 6 7 8
+  1  2  3  4  5  6  7  8
 a WN WN WN QB QW WN WN WN
 b WP WP WP WP WP WP WP WP
 c  .  .  .  .  .  .  .  .
@@ -23,46 +23,69 @@ e  .  .  .  .  .  .  .  .
 f  .  .  .  .  .  .  .  .
 g BP BP BP BP BP BP BP BP
 h BR BR BR KB KW BR BR BR
+```
 
-### Piece codes
+- Both Queens (`QW`, `QB`) belong to Queens' Army; their white/black tint is cosmetic (the two lovers).
+- Both Kings (`KW`, `KB`) belong to Kings' Army; their white/black tint is cosmetic (the two lovers).
+- Queens' Army moves first.
 
-- Uppercase = Kings Army: `K` king, `Q` queen, `R` rook, `B` bishop, `N` knight, `P` pawn.
-- Lowercase = Queens Army: `k` king, `q` queen, `r` rook, `b` bishop, `n` knight, `p` pawn.
+### Piece codes and movement
 
-### Movement and promotion
+- `WN` — White Knight (moves as orthodox knight)
+- `WP` — White Pawn (moves toward row `h`; captures diagonally forward)
+- `QW` / `QB` — Queens' Army Royals (move as orthodox queen; both belong to Queens' Army)
+- `BR` — Black Rook (moves as orthodox rook)
+- `BP` — Black Pawn (moves toward row `a`; captures diagonally forward)
+- `KW` / `KB` — Kings' Army Royals (move as orthodox king; both belong to Kings' Army)
 
-Standard chess movement and capture rules apply unless a modifier below changes them.
+All pieces move and capture as their orthodox counterparts. Kings and Queens can be captured directly like normal pieces (no check/checkmate blocking).
 
-Promotion restrictions:
+### Pawn promotion
 
-- Pawns promote on reaching the last rank.
-- Promotion choices are `Q/R/B/N` only for Kings Army and `q/r/b/n` only for Queens Army.
-- Pawns may never promote to a king.
-- Queens Army pawns may not promote to `q` while the Queens Army queen is still on the board; choose `r/b/n` instead.
+- White Pawns (`WP`) reach row `h` and promote **only to `WN` (White Knight)**.
+- Black Pawns (`BP`) reach row `a` and promote **only to `BR` (Black Rook)**.
 
-### Enraged King
+### Enraged King (Kings' Army buff)
 
-Kings Army modifier. Activates when `enragedKingActive` flips from `false` to `true` in the engine state. The server emits `modifier_triggered` with `type: "ENRAGED_KING"` and `side: "KINGS_ARMY"`.
+Activates when either King (`KW` or `KB`) is captured by Queens' Army (`state.enragedKingActive` becomes `true`). The server emits `modifier_triggered` with `type: "ENRAGED_KING"` and `side: "KINGS_ARMY"`.
 
-While active, the Kings Army king’s legal moves are extended as implemented in `shared/engine.js`; it still may not move into check.
+- The **surviving King** in Kings' Army becomes Enraged and moves/captures like an orthodox Queen (unlimited orthogonal and diagonal range).
 
-### Heartbroken Queen
+### Heartbroken Queen (Queens' Army nerf)
 
-Queens Army modifier. Activates when `heartbrokenQueenActive` flips from `false` to `true` in the engine state. The server emits `modifier_triggered` with `type: "HEARTBROKEN_QUEEN"` and `side: "QUEENS_ARMY"`.
+Activates when either Queen (`QW` or `QB`) is captured by Kings' Army (`state.heartbrokenQueenActive` becomes `true`). The server emits `modifier_triggered` with `type: "HEARTBROKEN_QUEEN"` and `side: "QUEENS_ARMY"`.
 
-While active, Queens Army legal moves are extended as implemented in `shared/engine.js`.
+- The **surviving Queen** in Queens' Army becomes Heartbroken and moves/captures at **half her usual range** — a maximum of **3 squares** in any orthogonal or diagonal direction.
 
-### Victory
+### Victory conditions
 
-- Full victory: checkmate. The side that delivers checkmate wins.
-- Half victory: stalemate. The side that stalemates the opponent receives a half victory.
-- If a player leaves or disconnects, the remaining player is notified with `opponent_left` and the room resets for a new opponent.
+A player wins by capturing **both opposing royals** (both `KW` + `KB` for Queens' Army, or both `QW` + `QB` for Kings' Army). The game ends immediately when both opposing royals have been captured.
 
-The authoritative move and status logic is in `shared/engine.js`.
+- **Full Victory (`FULL_VICTORY`):** Win after capturing both opposing royals while both of your own royals are still alive.
+- **Half Victory (`HALF_VICTORY`):** Win after capturing both opposing royals even though you lost one of your own royals earlier in the game.
+- **Defeat:** Your opponent captures both of your royals.
+
+### Online multiplayer flow
+
+- **Create Private Match:** Generates a 4-character room code (e.g. `QK7M`) and invite link.
+- **Join Match:** Enter the 4-character code or open the invite link.
+- **Random side assignment:** When the second player joins, the server randomly assigns one player to `QUEENS_ARMY` (White) and the other to `KINGS_ARMY` (Black).
+- **Rematch:** Both players click Rematch to reset the board and randomly re-assign sides.
+- **Return to Home:** Leaves the room and returns to the lobby.
+- If a player disconnects or leaves, the remaining player is notified and can return to the lobby.
+
+The authoritative move, modifier, and status logic is in `shared/engine.js`.
+
+## Tech stack
+
+- **Frontend:** React, Vite, Tailwind CSS, Socket.IO Client
+- **Backend:** Node.js, Express, Socket.IO
+- **Game Engine:** Pure ESM module (`shared/engine.js`) with Node built-in tests (`node --test`)
+- **Hosting:** Render.com
 
 ## Local development
 
-Use two CMD windows.
+Use two CMD windows from the repository root.
 
 Window 1 — server:
 
@@ -80,7 +103,13 @@ npm install
 npm run dev
 ```
 
-Open the Vite URL printed by the client window. Use two browser tabs to test a full game.
+Open the Vite URL printed by the client window (`http://localhost:5173`). Use two browser tabs to test a full game.
+
+Run engine tests from the repo root:
+
+```cmd
+node --test
+```
 
 ## Render deploy
 
@@ -99,9 +128,9 @@ If Blueprint fails: **New Web Service** → Root Directory empty → Build Comma
 
 1. Production URL loads the React client.
 2. Tab 1 creates a room and returns a 4-character room code.
-3. Tab 2 joins the same room and both tabs receive `game_start`.
-4. A few moves update both tabs via `game_state`.
-5. `/socket.io/*` still works and non-socket routes fall back to `index.html` on refresh.
+3. Tab 2 joins the same room and both tabs receive `game_start` with opposite sides.
+4. Moves update both tabs via `game_state`; Enraged King / Heartbroken Queen trigger at 1 captured royal.
+5. `/socket.io/*` works and refreshing non-socket routes falls back to `index.html`.
 
 ## License
 
