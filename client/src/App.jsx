@@ -824,7 +824,7 @@ export default function App() {
 
   const header = (
     <header className="flex items-center justify-between border-b border-[#3d3b38] bg-[#262421] px-6 py-4">
-      <span className="font-bold text-lg tracking-wide text-white">Yuri vs Yaoi</span>
+      <span className="font-bold text-lg tracking-wide text-white">Yuri vs Yaoi Chess</span>
     </header>
   );
 
@@ -925,15 +925,10 @@ export default function App() {
     <div className="min-h-screen bg-[#262421] text-white">
       {header}
       {githubLink}
-      <section className="mx-auto max-w-5xl px-6 pb-6 pt-10">
-        <div>
-          <h1 className="text-4xl font-bold leading-tight text-white md:text-6xl">
-            Yuri vs Yaoi Chess
-          </h1>
-          <p className="mt-4 max-w-md text-[#b8b6b4]">
-            Two armies. Four royals. Capture the other pair to win.
-          </p>
-        </div>
+      <section className="mx-auto max-w-5xl px-6 pb-6 pt-8">
+        <p className="max-w-md text-[#b8b6b4]">
+          Two armies. Four royals. Capture the other pair to win.
+        </p>
       </section>
 
       <main className="mx-auto grid max-w-5xl gap-5 px-6 pb-16 md:grid-cols-2">
