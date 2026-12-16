@@ -1,6 +1,6 @@
 {
   "name": "@Smokes239/yuri-yaoi-engine",
-  "version": "1.0.0",
+  "version": "1.0.2",
   "description": "Custom chess variant engine for YURI vs YAOI Chess",
   "main": "shared/engine.js",
   "repository": {

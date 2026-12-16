@@ -2,7 +2,7 @@
 
 A two-player real-time custom chess variant: **Queens' Army (Yuri / White)** vs **Kings' Army (Yaoi / Black)**. Two armies, four royals — capture both opposing royals to win, with **Enraged King** and **Heartbroken Queen** modifiers.
 
-![YURI vs YAOI Chess Screenshot](docs/screenshot.png)
+![YURI vs YAOI Chess Screenshot](https://raw.githubusercontent.com/Smokes239/yuri-yaoi-chess/master/docs/screenshot.png)
 
 ## Rules
 
