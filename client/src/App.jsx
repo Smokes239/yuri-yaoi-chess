@@ -737,11 +737,17 @@ export default function App() {
   };
 
   const header = (
-    <header className="flex items-center justify-between border-b border-borderPurple px-6 py-4">
+    <header className="flex items-center justify-between border-b border-[#3d3b38] bg-[#262421] px-6 py-4">
       <div className="flex items-center gap-3">
-        <span className="font-serif text-lg tracking-wide">YURI VS YAOI</span>
-        <span className="flex items-center gap-2 text-[11px] tracking-[0.2em] text-white/60">
-          <span className={`h-2 w-2 rounded-full ${connected ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]' : 'bg-red-400 shadow-[0_0_8px_rgba(248,113,113,0.9)]'}`} />
+        <span className="font-bold text-lg tracking-wide text-white">Yuri vs Yaoi</span>
+        <span className="flex items-center gap-2 text-[11px] tracking-[0.18em] text-[#a3a2a0]">
+          <span
+            className={`h-2 w-2 rounded-full ${
+              connected
+                ? 'bg-[#81b64c] shadow-[0_0_8px_rgba(129,182,76,0.9)]'
+                : 'bg-red-400 shadow-[0_0_8px_rgba(248,113,113,0.9)]'
+            }`}
+          />
           {connected ? 'ONLINE MATCH' : 'OFFLINE'}
         </span>
       </div>
@@ -755,7 +761,7 @@ export default function App() {
       rel="noopener noreferrer"
       aria-label="View source on GitHub"
       title="View source on GitHub"
-      className="fixed right-4 top-4 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-borderPurple bg-card text-white/70 shadow-lg transition-colors hover:border-accentPink hover:text-accentPink"
+      className="fixed right-4 top-4 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-[#3d3b38] bg-[#312e2b] text-[#b8b6b4] shadow-lg transition-colors hover:border-[#81b64c] hover:text-[#81b64c]"
     >
       <GitHubIcon className="h-5 w-5" />
     </a>
@@ -764,7 +770,10 @@ export default function App() {
   const toastLayer = (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2">
       {toasts.map((t) => (
-        <div key={t.id} className="rounded-lg border border-accentPink/30 bg-card px-4 py-2 text-sm text-white/80 shadow-lg">
+        <div
+          key={t.id}
+          className="rounded-lg border border-[#4a4744] bg-[#312e2b] px-4 py-2 text-sm text-[#e8e6e3] shadow-lg"
+        >
           {t.msg}
         </div>
       ))}
@@ -784,7 +793,7 @@ export default function App() {
       : null;
 
     return (
-      <div className="min-h-screen bg-bg text-white">
+      <div className="min-h-screen bg-[#262421] text-white">
         {header}
         {githubLink}
         <GameScreen
@@ -813,20 +822,24 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-bg text-white">
+    <div className="min-h-screen bg-[#262421] text-white">
       {header}
       {githubLink}
       <section className="mx-auto max-w-5xl px-6 pb-6 pt-10">
         <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
           <div>
-            <p className="mb-3 text-[11px] tracking-[0.35em] text-accentPink/80">THE CAPTURE VARIANT</p>
-            <h1 className="font-serif text-4xl leading-tight md:text-6xl">
-              YURI <span className="text-accentPink">vs</span> YAOI Chess
+            <p className="mb-3 text-[11px] tracking-[0.3em] text-[#81b64c]">
+              THE CAPTURE VARIANT
+            </p>
+            <h1 className="text-4xl font-bold leading-tight text-white md:text-6xl">
+              Yuri <span className="text-[#81b64c]">vs</span> Yaoi Chess
             </h1>
-            <p className="mt-4 max-w-md text-white/60">Two armies. Four royals. Capture the other pair to win.</p>
+            <p className="mt-4 max-w-md text-[#b8b6b4]">
+              Two armies. Four royals. Capture the other pair to win.
+            </p>
           </div>
-          <div className="flex items-center gap-2 self-start rounded-full border border-borderPurple bg-card px-4 py-2 text-[11px] tracking-[0.2em] text-white/70 md:self-end">
-            <DiamondIcon className="h-4 w-4 text-accentPink" />
+          <div className="flex items-center gap-2 self-start rounded-full border border-[#3d3b38] bg-[#312e2b] px-4 py-2 text-[11px] tracking-[0.18em] text-[#b8b6b4] md:self-end">
+            <DiamondIcon className="h-4 w-4 text-[#81b64c]" />
             DUEL MODE 1 vs 1
           </div>
         </div>
@@ -834,35 +847,48 @@ export default function App() {
 
       <main className="mx-auto grid max-w-5xl gap-5 px-6 pb-16 md:grid-cols-2">
         {roomCode ? (
-          <section className="rounded-2xl border border-accentPink/30 bg-card p-6 shadow-[0_0_40px_rgba(244,167,216,0.06)]">
+          <section className="rounded-xl border border-[#3d3b38] bg-[#312e2b] p-6 shadow-lg">
             <div className="mb-4 flex items-center justify-between">
-              <span className="text-[11px] tracking-[0.25em] text-accentPink/80">ROOM CODE</span>
-              <DiamondIcon className="h-4 w-4 text-accentPink" />
+              <span className="text-[11px] tracking-[0.2em] text-[#a3a2a0]">ROOM CODE</span>
+              <DiamondIcon className="h-4 w-4 text-[#81b64c]" />
             </div>
-            <div className="font-serif text-5xl tracking-[0.35em] text-white">{roomCode}</div>
-            <p className="mt-4 text-sm text-white/70">Private match — Play with a friend</p>
-            <p className="text-sm text-white/45">Share this room to invite them.</p>
-            <div className="mt-5 flex items-center gap-2 text-[11px] tracking-[0.2em] text-white/50">
-              <span className="h-2 w-2 animate-pulse rounded-full bg-emerald-400" />
+            <div className="font-mono text-5xl font-bold tracking-[0.3em] text-white">
+              {roomCode}
+            </div>
+            <p className="mt-4 text-sm text-[#d5d3d0]">Private match — Play with a friend</p>
+            <p className="text-sm text-[#8b8987]">Share this room to invite them.</p>
+            <div className="mt-5 flex items-center gap-2 text-[11px] tracking-[0.18em] text-[#a3a2a0]">
+              <span className="h-2 w-2 animate-pulse rounded-full bg-[#81b64c]" />
               WAITING FOR OPPONENT
             </div>
-            <button onClick={handleCopy} className="mt-6 w-full rounded-xl bg-accentPink px-4 py-3 text-sm font-semibold text-[#120e1f] transition-colors hover:bg-accentPinkDark">
+            <button
+              onClick={handleCopy}
+              className="mt-6 w-full rounded-lg bg-[#81b64c] px-4 py-3 text-sm font-bold text-white shadow transition-colors hover:bg-[#6d9c3f]"
+            >
               Copy invite link
             </button>
           </section>
         ) : (
-          <section className="rounded-2xl border border-borderPurple bg-cardAlt p-6">
-            <h2 className="font-serif text-xl">Create Private Match</h2>
-            <p className="mt-2 text-sm text-white/50">Start a duel and invite a friend with a link.</p>
-            <button onClick={createRoom} disabled={busy} className="mt-6 w-full rounded-xl bg-accentPink px-4 py-3 text-sm font-semibold text-[#120e1f] transition-colors hover:bg-accentPinkDark disabled:opacity-50">
+          <section className="rounded-xl border border-[#3d3b38] bg-[#312e2b] p-6 shadow-lg">
+            <h2 className="text-xl font-bold text-white">Create Private Match</h2>
+            <p className="mt-2 text-sm text-[#a3a2a0]">
+              Start a duel and invite a friend with a link.
+            </p>
+            <button
+              onClick={createRoom}
+              disabled={busy}
+              className="mt-6 w-full rounded-lg bg-[#81b64c] px-4 py-3 text-sm font-bold text-white shadow transition-colors hover:bg-[#6d9c3f] disabled:opacity-50"
+            >
               {busy ? 'Creating…' : 'Create Private Match'}
             </button>
           </section>
         )}
 
-        <section className="rounded-2xl border border-borderPurple bg-card p-6">
-          <h2 className="font-serif text-xl">Join Match</h2>
-          <p className="mt-2 text-sm text-white/50">Enter the 4-character code from your invite.</p>
+        <section className="rounded-xl border border-[#3d3b38] bg-[#312e2b] p-6 shadow-lg">
+          <h2 className="text-xl font-bold text-white">Join Match</h2>
+          <p className="mt-2 text-sm text-[#a3a2a0]">
+            Enter the 4-character code from your invite.
+          </p>
           <form onSubmit={handleJoinSubmit} className="mt-6 flex gap-2">
             <input
               value={joinCode}
@@ -872,9 +898,13 @@ export default function App() {
               autoCapitalize="characters"
               autoComplete="off"
               spellCheck={false}
-              className="flex-1 rounded-xl border border-borderPurple bg-cardAlt px-4 py-3 font-mono text-lg tracking-[0.4em] text-white placeholder-white/25 outline-none focus:border-accentPink"
+              className="flex-1 rounded-lg border border-[#4a4744] bg-[#262421] px-4 py-3 font-mono text-lg tracking-[0.35em] text-white placeholder-[#6f6d6a] outline-none focus:border-[#81b64c]"
             />
-            <button type="submit" disabled={busy} className="rounded-xl border border-accentPink px-5 py-3 text-sm font-semibold text-accentPink transition-colors hover:bg-accentPink hover:text-[#120e1f] disabled:opacity-50">
+            <button
+              type="submit"
+              disabled={busy}
+              className="rounded-lg border border-[#81b64c] px-5 py-3 text-sm font-bold text-[#81b64c] transition-colors hover:bg-[#81b64c] hover:text-white disabled:opacity-50"
+            >
               Join
             </button>
           </form>
