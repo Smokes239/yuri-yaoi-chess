@@ -382,14 +382,6 @@ function formatCode(raw) {
 const ROOM_FROM_URL = new URLSearchParams(window.location.search).get('room');
 const INITIAL_CODE = ROOM_FROM_URL ? formatCode(ROOM_FROM_URL) : '';
 
-function DiamondIcon({ className = '' }) {
-  return (
-    <svg viewBox="0 0 24 24" className={className} fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true">
-      <path d="M12 3l7 9-7 9-7-9 7-9z" />
-    </svg>
-  );
-}
-
 function GitHubIcon({ className = '' }) {
   return (
     <svg viewBox="0 0 24 24" className={className} fill="currentColor" aria-hidden="true">
@@ -843,9 +835,8 @@ export default function App() {
       <main className="mx-auto grid max-w-5xl gap-5 px-6 pb-16 md:grid-cols-2">
         {roomCode ? (
           <section className="rounded-xl border border-[#3d3b38] bg-[#312e2b] p-6 shadow-lg">
-            <div className="mb-4 flex items-center justify-between">
+            <div className="mb-4">
               <span className="text-[11px] tracking-[0.2em] text-[#a3a2a0]">ROOM CODE</span>
-              <DiamondIcon className="h-4 w-4 text-[#81b64c]" />
             </div>
             <div className="font-mono text-5xl font-bold tracking-[0.3em] text-white">
               {roomCode}
