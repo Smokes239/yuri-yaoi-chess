@@ -9,10 +9,6 @@ const getLegalMoves =
   Engine.default?.getLegalMoves ||
   Engine.default;
 
-const applyMove =
-  Engine.applyMove ||
-  Engine.default?.applyMove;
-
 const getGameStatus =
   Engine.getGameStatus ||
   Engine.default?.getGameStatus;
@@ -401,23 +397,147 @@ function robustGetLegalMoves(state, square, side) {
   return { moves: [], used: null };
 }
 
-// Build a "planning" state by applying queued premoves on top of the real
-// state. Returns the furthest valid planning state plus the premoves that
-// actually applied. Used for chaining premove selection and for rendering.
+// ---------------------------------------------------------------------------
+// Pseudo-legal move generator for premoves.
+// Returns every square the piece at `square` could move to according to its
+// movement rules, ignoring blockers and capture requirements. The actual
+// validity is only checked later when the premove is auto-executed against
+// the real incoming state.
+// ---------------------------------------------------------------------------
+const ORTHO_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const DIAG_DIRS = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+const ALL_8_DIRS = [...ORTHO_DIRS, ...DIAG_DIRS];
+const KNIGHT_OFFSETS = [
+  [1, 2], [2, 1], [-1, 2], [-2, 1],
+  [1, -2], [2, -1], [-1, -2], [-2, -1],
+];
+
+function getPseudoLegalMoves(state, square) {
+  if (!state || !state.board || !square) return [];
+
+  const pieceRaw = pieceAt(state.board, square);
+  const code = getPieceCode(pieceRaw);
+  if (!code) return [];
+
+  const c = BOARD_FILES.indexOf(square[0]);
+  const r = BOARD_RANKS.indexOf(square[1]);
+  if (c < 0 || r < 0) return [];
+
+  const moves = [];
+  const add = (cc, rr) => {
+    if (cc >= 0 && cc < 8 && rr >= 0 && rr < 8) {
+      const id = BOARD_FILES[cc] + BOARD_RANKS[rr];
+      if (id !== square && !moves.includes(id)) moves.push(id);
+    }
+  };
+
+  const addRays = (dirs, maxRange) => {
+    const range = maxRange == null ? 7 : maxRange;
+    for (const [dc, dr] of dirs) {
+      for (let step = 1; step <= range; step += 1) {
+        const cc = c + dc * step;
+        const rr = r + dr * step;
+        if (cc < 0 || cc >= 8 || rr < 0 || rr >= 8) break;
+        add(cc, rr);
+      }
+    }
+  };
+
+  const enraged = !!state.enragedKingActive;
+  const heartbroken = !!state.heartbrokenQueenActive;
+
+  switch (code) {
+    case 'WP': {
+      add(c, r + 1);
+      if (r === 1) add(c, r + 2);
+      add(c - 1, r + 1);
+      add(c + 1, r + 1);
+      break;
+    }
+    case 'BP': {
+      add(c, r - 1);
+      if (r === 6) add(c, r - 2);
+      add(c - 1, r - 1);
+      add(c + 1, r - 1);
+      break;
+    }
+    case 'WN': {
+      for (const [dc, dr] of KNIGHT_OFFSETS) add(c + dc, r + dr);
+      break;
+    }
+    case 'BR': {
+      addRays(ORTHO_DIRS);
+      break;
+    }
+    case 'QW':
+    case 'QB': {
+      addRays(ALL_8_DIRS, heartbroken ? 3 : 7);
+      break;
+    }
+    case 'KW':
+    case 'KB': {
+      if (enraged) addRays(ALL_8_DIRS);
+      else for (const [dc, dr] of ALL_8_DIRS) add(c + dc, r + dr);
+      break;
+    }
+    default:
+      break;
+  }
+
+  return moves;
+}
+
+// Lenient premove application for the planning board. Moves the piece from
+// `from` to `to` without validating legality, so chained premoves that rely
+// on future positions (e.g. pawn push then diagonal capture into an empty
+// square) render correctly and remain chainable. The real move is still
+// validated by the server and by the auto-execute check.
+function applyPremoveLenient(state, from, to, promotionCode) {
+  if (!state || !state.board) return state;
+
+  const piece = pieceAt(state.board, from);
+  const code = getPieceCode(piece);
+  if (!code) return state;
+
+  let newCode = code;
+  const toRank = to[1];
+  if (code === 'WP' && toRank === '8') newCode = promotionCode || 'WN';
+  else if (code === 'BP' && toRank === '1') newCode = promotionCode || 'BR';
+
+  let newBoard;
+  if (Array.isArray(state.board)) {
+    newBoard = state.board.map((row) => (Array.isArray(row) ? [...row] : row));
+    const fromC = BOARD_FILES.indexOf(from[0]);
+    const fromR = BOARD_RANKS.indexOf(from[1]);
+    const toC = BOARD_FILES.indexOf(to[0]);
+    const toR = BOARD_RANKS.indexOf(to[1]);
+    if (fromR >= 0 && fromC >= 0 && newBoard[fromR]) newBoard[fromR][fromC] = null;
+    if (toR >= 0 && toC >= 0 && newBoard[toR]) newBoard[toR][toC] = newCode;
+  } else {
+    newBoard = { ...state.board };
+    newBoard[from] = null;
+    newBoard[to] = newCode;
+  }
+
+  return { ...state, board: newBoard };
+}
+
+// Build a "planning" state by leniently applying queued premoves on top of
+// the real state. Never throws — the chain breaks only when a premove's
+// `from` square is empty (e.g. a piece was already moved by an earlier
+// premove). Used for chaining premove selection and for rendering.
 function buildPlanning(state, premoves) {
-  if (!state || !state.board || typeof applyMove !== 'function') {
+  if (!state || !state.board) {
     return { planningState: state, validPremoves: [] };
   }
   let st = state;
   const valid = [];
   for (const pm of premoves || []) {
     if (!pm || !pm.from || !pm.to) break;
-    try {
-      st = applyMove(st, pm.from, pm.to, pm.promotionCode);
-      valid.push(pm);
-    } catch {
-      break;
-    }
+    const piece = pieceAt(st.board, pm.from);
+    if (!piece) break;
+    st = applyPremoveLenient(st, pm.from, pm.to, pm.promotionCode);
+    valid.push(pm);
   }
   return { planningState: st, validPremoves: valid };
 }
@@ -621,6 +741,7 @@ export default function App() {
 
       setSelectedSquare(null);
       setLegalMoves([]);
+      clearPremoveSelection();
       setLastMove(extractLastMove(next));
       setStatusLine('');
 
@@ -896,7 +1017,10 @@ export default function App() {
       return;
     }
 
-    // Premove mode — opponent's turn.
+    // Premove mode — opponent's turn. Uses PSEUDO-LEGAL moves: any square the
+    // piece could reach by its movement pattern, ignoring blockers and
+    // capture requirements. The auto-execute validates against the real
+    // state later and clears the entire queue if the move is illegal.
     const { planningState } = buildPlanning(gameState, premoves);
     const board = planningState?.board || gameState.board;
     const piece = pieceAt(board, square);
@@ -919,7 +1043,15 @@ export default function App() {
     }
 
     if (piece && isOwnPiece(code, side)) {
-      const { moves } = robustGetLegalMoves(planningState, square, side);
+      const ownCodes = OWN_CODES[side] || [];
+      const rawMoves = getPseudoLegalMoves(planningState, square);
+      // Filter out squares occupied by our own pieces — you can never capture
+      // your own army, so those premoves would always be cancelled anyway.
+      const moves = rawMoves.filter((id) => {
+        const targetCode = getPieceCode(pieceAt(planningState.board, id));
+        return !ownCodes.includes(targetCode);
+      });
+
       setPremoveSelected(square);
       setPremoveLegalMoves(moves);
       setStatusLine(
