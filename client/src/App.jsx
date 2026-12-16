@@ -780,6 +780,29 @@ export default function App() {
     </div>
   );
 
+  const flaticonFooter = (
+    <footer className="text-center text-sm text-[#8b8987] py-4 mt-8">
+      Icon made by{' '}
+      <a
+        href="https://www.flaticon.com/authors/rizal2109"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="underline hover:text-[#e8e6e3]"
+      >
+        rizal2109
+      </a>{' '}
+      from{' '}
+      <a
+        href="https://www.flaticon.com/"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="underline hover:text-[#e8e6e3]"
+      >
+        www.flaticon.com
+      </a>
+    </footer>
+  );
+
   if (phase === 'playing') {
     const myTurn = turnToSide(gameState?.turn) === side;
     const opponentSide = side === 'queens' ? 'kings' : side === 'kings' ? 'queens' : null;
@@ -816,6 +839,7 @@ export default function App() {
           onRematch={handleRematch}
           onHome={handleReturnHome}
         />
+        {flaticonFooter}
         {toastLayer}
       </div>
     );
@@ -911,6 +935,7 @@ export default function App() {
         </section>
       </main>
 
+      {flaticonFooter}
       {toastLayer}
     </div>
   );
