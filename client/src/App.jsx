@@ -405,7 +405,6 @@ export default function App() {
   const [joinCode, setJoinCode] = useState(INITIAL_CODE);
   const [toasts, setToasts] = useState([]);
   const [busy, setBusy] = useState(false);
-  const [connected, setConnected] = useState(socket.connected);
 
   const [gameState, setGameState] = useState(null);
   const [selectedSquare, setSelectedSquare] = useState(null);
@@ -462,9 +461,6 @@ export default function App() {
   };
 
   useEffect(() => {
-    const onConnect = () => setConnected(true);
-    const onDisconnect = () => setConnected(false);
-
     const handleGameStart = (payload) => {
       const code = payload?.roomCode;
       if (code) setRoomCode(String(code).toUpperCase());
@@ -570,8 +566,6 @@ export default function App() {
       stopBusy();
     };
 
-    socket.on('connect', onConnect);
-    socket.on('disconnect', onDisconnect);
     socket.on('connect_error', handleError);
     socket.on('game_start', handleGameStart);
     socket.on('game_state', handleGameState);
@@ -581,8 +575,6 @@ export default function App() {
     socket.on('error', handleError);
 
     return () => {
-      socket.off('connect', onConnect);
-      socket.off('disconnect', onDisconnect);
       socket.off('connect_error', handleError);
       socket.off('game_start', handleGameStart);
       socket.off('game_state', handleGameState);
@@ -738,19 +730,7 @@ export default function App() {
 
   const header = (
     <header className="flex items-center justify-between border-b border-[#3d3b38] bg-[#262421] px-6 py-4">
-      <div className="flex items-center gap-3">
-        <span className="font-bold text-lg tracking-wide text-white">Yuri vs Yaoi</span>
-        <span className="flex items-center gap-2 text-[11px] tracking-[0.18em] text-[#a3a2a0]">
-          <span
-            className={`h-2 w-2 rounded-full ${
-              connected
-                ? 'bg-[#81b64c] shadow-[0_0_8px_rgba(129,182,76,0.9)]'
-                : 'bg-red-400 shadow-[0_0_8px_rgba(248,113,113,0.9)]'
-            }`}
-          />
-          {connected ? 'ONLINE MATCH' : 'OFFLINE'}
-        </span>
-      </div>
+      <span className="font-bold text-lg tracking-wide text-white">Yuri vs Yaoi</span>
     </header>
   );
 
@@ -761,7 +741,7 @@ export default function App() {
       rel="noopener noreferrer"
       aria-label="View source on GitHub"
       title="View source on GitHub"
-      className="fixed right-4 top-4 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-[#3d3b38] bg-[#312e2b] text-[#b8b6b4] shadow-lg transition-colors hover:border-[#81b64c] hover:text-[#81b64c]"
+      className="fixed right-4 top-2 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-[#3d3b38] bg-[#312e2b] text-[#b8b6b4] shadow-lg transition-colors hover:border-[#81b64c] hover:text-[#81b64c]"
     >
       <GitHubIcon className="h-5 w-5" />
     </a>
@@ -850,22 +830,13 @@ export default function App() {
       {header}
       {githubLink}
       <section className="mx-auto max-w-5xl px-6 pb-6 pt-10">
-        <div className="flex flex-col justify-between gap-6 md:flex-row md:items-end">
-          <div>
-            <p className="mb-3 text-[11px] tracking-[0.3em] text-[#81b64c]">
-              THE CAPTURE VARIANT
-            </p>
-            <h1 className="text-4xl font-bold leading-tight text-white md:text-6xl">
-              Yuri <span className="text-[#81b64c]">vs</span> Yaoi Chess
-            </h1>
-            <p className="mt-4 max-w-md text-[#b8b6b4]">
-              Two armies. Four royals. Capture the other pair to win.
-            </p>
-          </div>
-          <div className="flex items-center gap-2 self-start rounded-full border border-[#3d3b38] bg-[#312e2b] px-4 py-2 text-[11px] tracking-[0.18em] text-[#b8b6b4] md:self-end">
-            <DiamondIcon className="h-4 w-4 text-[#81b64c]" />
-            DUEL MODE 1 vs 1
-          </div>
+        <div>
+          <h1 className="text-4xl font-bold leading-tight text-white md:text-6xl">
+            Yuri vs Yaoi Chess
+          </h1>
+          <p className="mt-4 max-w-md text-[#b8b6b4]">
+            Two armies. Four royals. Capture the other pair to win.
+          </p>
         </div>
       </section>
 
