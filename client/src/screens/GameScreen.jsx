@@ -1,5 +1,5 @@
 // client/src/screens/GameScreen.jsx
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import Board from '../components/Board';
 import Sidebar from '../components/Sidebar';
 import OutcomeModal from '../components/OutcomeModal';
@@ -15,6 +15,74 @@ function armyColor(side) {
 
 function armyDot(side) {
   return side === 'kings' ? '#2f2c29' : '#f8f7f4';
+}
+
+function toEngineSide(side) {
+  if (side === 'queens') return 'QUEENS_ARMY';
+  if (side === 'kings') return 'KINGS_ARMY';
+  return null;
+}
+
+function formatClock(ms) {
+  const totalSeconds = Math.max(0, Math.ceil((ms || 0) / 1000));
+  const minutes = Math.floor(totalSeconds / 60);
+  const seconds = totalSeconds % 60;
+  return `${minutes}:${String(seconds).padStart(2, '0')}`;
+}
+
+function ClockBox({ title, subtitle, ms, active, timeControl, hasClocks }) {
+  return (
+    <div
+      style={{
+        width: 118,
+        background: active ? '#312e2b' : '#2b2926',
+        border: `1px solid ${active ? '#81b64c' : '#3d3b38'}`,
+        borderRadius: 10,
+        padding: '10px 12px',
+        boxShadow: active ? '0 0 18px rgba(129, 182, 76, 0.18)' : 'none',
+        transition: 'border-color 120ms ease, background 120ms ease',
+      }}
+    >
+      <div
+        style={{
+          fontSize: 10,
+          letterSpacing: '0.16em',
+          color: '#9c9a97',
+          marginBottom: 4,
+        }}
+      >
+        {title}
+      </div>
+      <div
+        style={{
+          fontSize: 20,
+          fontWeight: 700,
+          fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+          color: active ? '#ffffff' : '#e8e6e3',
+          lineHeight: 1.1,
+        }}
+      >
+        {hasClocks ? formatClock(ms) : '--:--'}
+      </div>
+      <div
+        style={{
+          fontSize: 10,
+          color: '#8b8987',
+          marginTop: 4,
+          whiteSpace: 'nowrap',
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+        }}
+      >
+        {subtitle}
+      </div>
+      {timeControl?.label && (
+        <div style={{ fontSize: 10, color: '#81b64c', marginTop: 2 }}>
+          {timeControl.label}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export default function GameScreen({
@@ -36,8 +104,54 @@ export default function GameScreen({
   rematchPending,
   onRematch,
   onHome,
+  clocks,
+  timeControl,
 }) {
   const board = state?.board;
+
+  const [liveClocks, setLiveClocks] = useState({
+    QUEENS_ARMY: 0,
+    KINGS_ARMY: 0,
+  });
+
+  useEffect(() => {
+    if (!clocks) {
+      setLiveClocks({ QUEENS_ARMY: 0, KINGS_ARMY: 0 });
+      return undefined;
+    }
+
+    const base = {
+      QUEENS_ARMY: Number(clocks.QUEENS_ARMY || 0),
+      KINGS_ARMY: Number(clocks.KINGS_ARMY || 0),
+    };
+
+    setLiveClocks(base);
+
+    const running = clocks.runningSide;
+    if (!running) return undefined;
+
+    const startedAt = Date.now();
+    const id = window.setInterval(() => {
+      const elapsed = Date.now() - startedAt;
+      setLiveClocks({
+        QUEENS_ARMY: Math.max(
+          0,
+          base.QUEENS_ARMY - (running === 'QUEENS_ARMY' ? elapsed : 0)
+        ),
+        KINGS_ARMY: Math.max(
+          0,
+          base.KINGS_ARMY - (running === 'KINGS_ARMY' ? elapsed : 0)
+        ),
+      });
+    }, 100);
+
+    return () => window.clearInterval(id);
+  }, [clocks]);
+
+  const myEngineSide = toEngineSide(mySide);
+  const opponentEngineSide = toEngineSide(opponentSide);
+  const runningSide = clocks?.runningSide || null;
+  const hasClocks = !!clocks;
 
   return (
     <div style={{ background: '#262421', minHeight: '100vh', color: '#e8e6e3', padding: '24px 32px' }}>
@@ -61,7 +175,34 @@ export default function GameScreen({
             </div>
           </div>
 
-          <div style={{ display: 'flex', justifyContent: 'center', padding: '8px 0' }}>
+          <div style={{ display: 'flex', justifyContent: 'center', alignItems: 'stretch', gap: 16, padding: '8px 0' }}>
+            <div
+              style={{
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: 12,
+                padding: '4px 0',
+              }}
+            >
+              <ClockBox
+                title={armyColor(opponentSide).toUpperCase()}
+                subtitle={armyName(opponentSide)}
+                ms={opponentEngineSide ? liveClocks[opponentEngineSide] : 0}
+                active={!!opponentEngineSide && runningSide === opponentEngineSide}
+                timeControl={timeControl}
+                hasClocks={hasClocks}
+              />
+              <ClockBox
+                title={armyColor(mySide).toUpperCase()}
+                subtitle={armyName(mySide)}
+                ms={myEngineSide ? liveClocks[myEngineSide] : 0}
+                active={!!myEngineSide && runningSide === myEngineSide}
+                timeControl={timeControl}
+                hasClocks={hasClocks}
+              />
+            </div>
+
             <Board
               board={board}
               selectedSquare={selectedSquare}
