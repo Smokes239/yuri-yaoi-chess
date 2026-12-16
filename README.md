@@ -142,13 +142,12 @@ If Blueprint fails: **New Web Service** → Root Directory empty → Build Comma
 
 ## To Do
 
-1. Pre moves - Pawns cant capture diagonally in it
-2. Accounts and their ratings
-3. Drag and Drop
-4. Play with a random player
-5. A chess bot for single player
-6. Complete the animations for everything and then add some more lore
-7. move coordinates and history
+1. Accounts and their ratings
+2. Drag and Drop
+3. Play with a random player
+4. A chess bot for single player
+5. Complete the animations for everything and then add some more lore
+6. move coordinates and history
 
 ## License
 
