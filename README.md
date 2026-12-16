@@ -8,21 +8,28 @@ A two-player real-time custom chess variant: **Queens' Army (Yuri / White)** vs 
 
 ### Board layout
 
-Coordinates: rows `a`–`h` top-to-bottom, columns `1`–`8` left-to-right (`a1` top-left, `h8` bottom-right).
+Coordinates use standard chess coordinates: files `a`–`h` run left-to-right across the board, and ranks `1`–`8` run bottom-to-top in canonical engine coordinates (`a1` is bottom-left, `h8` is top-right). Internally, `shared/engine.js` represents squares as `{ r, c }`, where `r = 0` is rank 1 and `c = 0` is file `a`.
+
+Each player sees their own army at the bottom:
+
+- **Kings' Army orientation:** rank `8` at the bottom; displayed ranks top-to-bottom are `1 → 8`, displayed files left-to-right are `h → a`.
+- **Queens' Army orientation:** rank `1` at the bottom; displayed ranks top-to-bottom are `8 → 1`, displayed files left-to-right are `a → h`.
 
 - **Queens' Army (White / Yuri):** `WN` White Knight, `WP` White Pawn, `QW` white-colored Queen, `QB` black-colored Queen
 - **Kings' Army (Black / Yaoi):** `BR` Black Rook, `BP` Black Pawn, `KW` white-colored King, `KB` black-colored King
 
+Canonical initial position (`8` at top, `1` at bottom, files `a`–`h` left-to-right):
+
 ```text
-  1  2  3  4  5  6  7  8
-a WN WN WN QB QW WN WN WN
-b WP WP WP WP WP WP WP WP
-c  .  .  .  .  .  .  .  .
-d  .  .  .  .  .  .  .  .
-e  .  .  .  .  .  .  .  .
-f  .  .  .  .  .  .  .  .
-g BP BP BP BP BP BP BP BP
-h BR BR BR KB KW BR BR BR
+8 BR BR BR KB KW BR BR BR
+7 BP BP BP BP BP BP BP BP
+6  .  .  .  .  .  .  .  .
+5  .  .  .  .  .  .  .  .
+4  .  .  .  .  .  .  .  .
+3  .  .  .  .  .  .  .  .
+2 WP WP WP WP WP WP WP WP
+1 WN WN WN QB QW WN WN WN
+  a  b  c  d  e  f  g  h
 ```
 
 - Both Queens (`QW`, `QB`) belong to Queens' Army; their white/black tint is cosmetic (the two lovers).
@@ -32,18 +39,19 @@ h BR BR BR KB KW BR BR BR
 ### Piece codes and movement
 
 - `WN` — White Knight (moves as orthodox knight)
-- `WP` — White Pawn (moves toward row `h`; captures diagonally forward)
+- `WP` — White Pawn (moves toward rank `8`; captures diagonally forward)
 - `QW` / `QB` — Queens' Army Royals (move as orthodox queen; both belong to Queens' Army)
 - `BR` — Black Rook (moves as orthodox rook)
-- `BP` — Black Pawn (moves toward row `a`; captures diagonally forward)
+- `BP` — Black Pawn (moves toward rank `1`; captures diagonally forward)
 - `KW` / `KB` — Kings' Army Royals (move as orthodox king; both belong to Kings' Army)
 
 All pieces move and capture as their orthodox counterparts. Kings and Queens can be captured directly like normal pieces (no check/checkmate blocking).
 
 ### Pawn promotion
 
-- White Pawns (`WP`) reach row `h` and promote **only to `WN` (White Knight)**.
-- Black Pawns (`BP`) reach row `a` and promote **only to `BR` (Black Rook)**.
+- White Pawns (`WP`) reach rank `8` and promote **only to `WN` (White Knight)**.
+- Black Pawns (`BP`) reach rank `1` and promote **only to `BR` (Black Rook)**.
+- Promotion is forced (no choice dialog).
 
 ### Enraged King (Kings' Army buff)
 
@@ -133,15 +141,15 @@ If Blueprint fails: **New Web Service** → Root Directory empty → Build Comma
 5. `/socket.io/*` works and refreshing non-socket routes falls back to `index.html`.
 
 ## To Do
-1. Add a clock 
+
+1. Add a clock
 2. Pre moves
 3. Accounts and their ratings
 4. Drag and Drop
 5. Play with a random player
 6. A chess bot for single player
-7. Complete the animations for every thing and then add some more lore
+7. Complete the animations for everything and then add some more lore
 
 ## License
 
 MIT — see `LICENSE`.
-
