@@ -58,6 +58,7 @@ export default function GameScreen({
               enragedSquare={enragedSquare}
               heartbrokenSquare={heartbrokenSquare}
               onSquareClick={onSquareClick}
+              orientation={mySide}
             />
           </div>
 

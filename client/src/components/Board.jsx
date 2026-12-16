@@ -55,14 +55,21 @@ export default function Board({
   enragedSquare,
   heartbrokenSquare,
   onSquareClick,
+  orientation = 'kings',
 }) {
   const legal = legalMoves || [];
+
+  // 'kings'  → row 'a' at top   (current/default layout; Kings' army at bottom)
+  // 'queens' → row 'h' at top, row 'a' at bottom   (Queens' army at bottom)
+  const flipped = orientation === 'queens';
+  const displayRows = flipped ? [...ROWS].reverse() : ROWS;
+  const displayCols = flipped ? [...COLS].reverse() : COLS;
 
   return (
     <div style={{ display: 'inline-flex', flexDirection: 'column', userSelect: 'none' }}>
       <div style={{ display: 'flex' }}>
         <div style={{ display: 'flex', flexDirection: 'column', width: LABEL_WIDTH }}>
-          {ROWS.map((row) => (
+          {displayRows.map((row) => (
             <div
               key={row}
               style={{
@@ -90,10 +97,12 @@ export default function Board({
             boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
           }}
         >
-          {ROWS.map((row, r) =>
-            COLS.map((col, c) => {
+          {displayRows.map((row) =>
+            displayCols.map((col) => {
               const id = row + col;
               const piece = pieceAt(board, id);
+              const r = ROWS.indexOf(row);
+              const c = COLS.indexOf(col);
               const isDark = (r + c) % 2 === 0;
               const isSelected = selectedSquare === id;
               const isLegal = legal.includes(id);
@@ -181,7 +190,7 @@ export default function Board({
             width: BOARD_SIZE,
           }}
         >
-          {COLS.map((col) => (
+          {displayCols.map((col) => (
             <div
               key={col}
               style={{
