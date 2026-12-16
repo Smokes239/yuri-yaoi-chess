@@ -221,6 +221,7 @@ export default function GameScreen({
               onSquareClick={onSquareClick}
               onPremoveCancel={onPremoveCancel}
               orientation={mySide}
+              mySide={mySide}
             />
           </div>
 
