@@ -13,6 +13,10 @@ function armyColor(side) {
   return side === 'queens' ? 'White' : 'Black';
 }
 
+function armyDot(side) {
+  return side === 'kings' ? '#2f2c29' : '#f8f7f4';
+}
+
 export default function GameScreen({
   roomCode,
   mySide,
@@ -36,15 +40,23 @@ export default function GameScreen({
   const board = state?.board;
 
   return (
-    <div style={{ background: '#140f1e', minHeight: '100vh', color: '#f4eefc', padding: '24px 32px' }}>
+    <div style={{ background: '#262421', minHeight: '100vh', color: '#e8e6e3', padding: '24px 32px' }}>
       <div style={{ maxWidth: 1180, margin: '0 auto', display: 'grid', gridTemplateColumns: 'minmax(0, 1fr) 360px', gap: 24, alignItems: 'start' }}>
         <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
           <div style={barStyle}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ ...dotStyle, background: opponentSide === 'kings' ? '#221533' : '#f7f2ff', border: '1px solid #b895d6' }} />
+              <span
+                style={{
+                  ...dotStyle,
+                  background: armyDot(opponentSide),
+                  border: '1px solid #8b8987',
+                }}
+              />
               <div>
                 <div style={smallLabel}>OPPONENT</div>
-                <div style={{ fontSize: 14 }}>{armyName(opponentSide)} · {armyColor(opponentSide)}</div>
+                <div style={{ fontSize: 14, color: '#e8e6e3' }}>
+                  {armyName(opponentSide)} · {armyColor(opponentSide)}
+                </div>
               </div>
             </div>
           </div>
@@ -62,27 +74,37 @@ export default function GameScreen({
             />
           </div>
 
-          <div style={{ minHeight: 20, fontSize: 13, color: '#a896bf', padding: '0 4px', textAlign: 'center' }}>
+          <div style={{ minHeight: 20, fontSize: 13, color: '#a3a2a0', padding: '0 4px', textAlign: 'center' }}>
             {statusLine}
           </div>
 
           <div style={{ ...barStyle, justifyContent: 'space-between' }}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
-              <span style={{ ...dotStyle, background: mySide === 'kings' ? '#221533' : '#f7f2ff', border: '1px solid #b895d6' }} />
+              <span
+                style={{
+                  ...dotStyle,
+                  background: armyDot(mySide),
+                  border: '1px solid #8b8987',
+                }}
+              />
               <div>
                 <div style={smallLabel}>YOU</div>
-                <div style={{ fontSize: 14 }}>{armyName(mySide)} · {armyColor(mySide)}</div>
+                <div style={{ fontSize: 14, color: '#e8e6e3' }}>
+                  {armyName(mySide)} · {armyColor(mySide)}
+                </div>
               </div>
             </div>
-            <span style={{
-              background: myTurn ? '#f4a7d8' : '#2c203b',
-              color: myTurn ? '#24112f' : '#d9c9ea',
-              fontWeight: 700,
-              fontSize: 11,
-              letterSpacing: '0.08em',
-              padding: '6px 14px',
-              borderRadius: 999,
-            }}>
+            <span
+              style={{
+                background: myTurn ? '#81b64c' : '#3d3b38',
+                color: myTurn ? '#ffffff' : '#b8b6b4',
+                fontWeight: 700,
+                fontSize: 11,
+                letterSpacing: '0.08em',
+                padding: '6px 14px',
+                borderRadius: 999,
+              }}
+            >
               {myTurn ? 'YOUR TURN' : "OPPONENT'S TURN"}
             </span>
           </div>
@@ -108,9 +130,9 @@ export default function GameScreen({
 const barStyle = {
   display: 'flex',
   alignItems: 'center',
-  background: '#221930',
-  border: '1px solid #372a4a',
-  borderRadius: 12,
+  background: '#2b2926',
+  border: '1px solid #3d3b38',
+  borderRadius: 10,
   padding: '14px 20px',
 };
 
@@ -118,7 +140,6 @@ const dotStyle = {
   width: 12,
   height: 12,
   borderRadius: '50%',
-  background: '#f4eefc',
   display: 'inline-block',
   flexShrink: 0,
 };
@@ -126,6 +147,6 @@ const dotStyle = {
 const smallLabel = {
   fontSize: 10,
   letterSpacing: '0.1em',
-  color: '#9b89b3',
+  color: '#9c9a97',
   marginBottom: 3,
 };

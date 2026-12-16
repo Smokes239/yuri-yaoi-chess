@@ -3,12 +3,18 @@
 @tailwind utilities;
 
 :root {
-  --bg: #120e1f;
-  --card: #1e1830;
-  --card-alt: #1a142b;
-  --border-purple: #2e2445;
-  --accent-pink: #f4a7d8;
-  --accent-pink-dark: #d88fd0;
+  --bg: #262421;
+  --card: #312e2b;
+  --card-alt: #2b2926;
+  --border-purple: #3d3b38;
+  --accent-pink: #81b64c;
+  --accent-pink-dark: #6d9c3f;
+
+  --board-dark: #769656;
+  --board-light: #eeeed2;
+  --highlight: #f6f669;
+  --text-primary: #e8e6e3;
+  --text-muted: #b8b6b4;
 }
 
 html,
@@ -20,8 +26,8 @@ body,
 body {
   margin: 0;
   background: var(--bg);
-  color: #ffffff;
-  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  color: var(--text-primary);
+  font-family: Inter, ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }

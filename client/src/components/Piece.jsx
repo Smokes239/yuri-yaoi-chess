@@ -1,26 +1,28 @@
 import React from 'react';
 
-const WHITE = '#f7f2ff';
-const DARK = '#221533';
+const LIGHT_FILL = '#f8f7f4';
+const LIGHT_STROKE = '#2f2c29';
+const DARK_FILL = '#2f2c29';
+const DARK_STROKE = '#f8f7f4';
 
 export function Knight({ size = 60, style, className }) {
   return (
     <svg width={size} height={size} viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg" style={{ display: 'block', ...style }} className={className}>
       <path
         d="M14 49 L14 43 C14 36 18 30 24 26 L28 22 L26 13 L32 11 L37 15 C44 20 48 31 48 43 L48 49 Z"
-        fill={WHITE}
-        stroke={DARK}
+        fill={LIGHT_FILL}
+        stroke={LIGHT_STROKE}
         strokeWidth="2.5"
         strokeLinejoin="round"
       />
-      <circle cx="37" cy="23" r="1.8" fill={DARK} />
+      <circle cx="37" cy="23" r="1.8" fill={LIGHT_STROKE} />
     </svg>
   );
 }
 
 export function Pawn({ variant = 'white', size = 60, style, className }) {
-  const fill = variant === 'black' ? DARK : WHITE;
-  const stroke = variant === 'black' ? WHITE : DARK;
+  const fill = variant === 'black' ? DARK_FILL : LIGHT_FILL;
+  const stroke = variant === 'black' ? DARK_STROKE : LIGHT_STROKE;
   return (
     <svg width={size} height={size} viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg" style={{ display: 'block', ...style }} className={className}>
       <circle cx="30" cy="15" r="8" fill={fill} stroke={stroke} strokeWidth="2.5" />
@@ -35,8 +37,8 @@ export function Rook({ size = 60, style, className }) {
     <svg width={size} height={size} viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg" style={{ display: 'block', ...style }} className={className}>
       <path
         d="M16 24 L16 12 L22 12 L22 18 L27 18 L27 12 L33 12 L33 18 L38 18 L38 12 L44 12 L44 24 L42 24 L42 46 L46 46 L46 52 L14 52 L14 46 L18 46 L18 24 Z"
-        fill={DARK}
-        stroke={WHITE}
+        fill={DARK_FILL}
+        stroke={DARK_STROKE}
         strokeWidth="2.5"
         strokeLinejoin="round"
       />
@@ -45,8 +47,8 @@ export function Rook({ size = 60, style, className }) {
 }
 
 export function Queen({ variant = 'white', size = 60, style, className }) {
-  const fill = variant === 'black' ? DARK : WHITE;
-  const stroke = variant === 'black' ? WHITE : DARK;
+  const fill = variant === 'black' ? DARK_FILL : LIGHT_FILL;
+  const stroke = variant === 'black' ? DARK_STROKE : LIGHT_STROKE;
   return (
     <svg width={size} height={size} viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg" style={{ display: 'block', ...style }} className={className}>
       <path d="M12 44 L16 24 L24 34 L30 18 L36 34 L44 24 L48 44 Z" fill={fill} stroke={stroke} strokeWidth="2.5" strokeLinejoin="round" />
@@ -59,8 +61,8 @@ export function Queen({ variant = 'white', size = 60, style, className }) {
 }
 
 export function King({ variant = 'white', size = 60, style, className }) {
-  const fill = variant === 'black' ? DARK : WHITE;
-  const stroke = variant === 'black' ? WHITE : DARK;
+  const fill = variant === 'black' ? DARK_FILL : LIGHT_FILL;
+  const stroke = variant === 'black' ? DARK_STROKE : LIGHT_STROKE;
   return (
     <svg width={size} height={size} viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg" style={{ display: 'block', ...style }} className={className}>
       <rect x="28" y="4" width="4" height="22" fill={fill} stroke={stroke} strokeWidth="2" />

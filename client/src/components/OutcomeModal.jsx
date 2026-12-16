@@ -4,7 +4,7 @@ import React from 'react';
 export default function OutcomeModal({ gameOver, mySide, rematchPending, onRematch, onHome }) {
   if (!gameOver) return null;
 
-    const isWinner = gameOver.winnerSide === mySide;
+  const isWinner = gameOver.winnerSide === mySide;
   let title = 'Defeat';
   let subtitle = 'Both of your royals were captured.';
 
@@ -23,7 +23,7 @@ export default function OutcomeModal({ gameOver, mySide, rematchPending, onRemat
       style={{
         position: 'fixed',
         inset: 0,
-        background: 'rgba(8, 4, 16, 0.82)',
+        background: 'rgba(18, 17, 16, 0.82)',
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
@@ -33,17 +33,17 @@ export default function OutcomeModal({ gameOver, mySide, rematchPending, onRemat
     >
       <div
         style={{
-          background: '#221930',
-          border: '1px solid #f4a7d8',
-          borderRadius: 20,
+          background: '#312e2b',
+          border: '1px solid #4a4744',
+          borderRadius: 16,
           padding: 40,
           maxWidth: 440,
           width: '100%',
           textAlign: 'center',
-          boxShadow: '0 20px 60px rgba(244,167,216,0.25)',
+          boxShadow: '0 20px 60px rgba(0, 0, 0, 0.6)',
         }}
       >
-        <div style={{ fontSize: 44, marginBottom: 12 }}>
+        <div style={{ fontSize: 44, marginBottom: 12, color: isWinner ? '#81b64c' : '#b8b6b4' }}>
           {isWinner ? '♛' : '♚'}
         </div>
         <h2
@@ -51,13 +51,13 @@ export default function OutcomeModal({ gameOver, mySide, rematchPending, onRemat
             margin: 0,
             fontSize: 32,
             fontWeight: 700,
-            color: isWinner ? '#f4a7d8' : '#c9b8e0',
-            fontFamily: 'Georgia, serif',
+            color: isWinner ? '#81b64c' : '#e8e6e3',
+            fontFamily: 'Inter, ui-sans-serif, system-ui, sans-serif',
           }}
         >
           {title}
         </h2>
-        <p style={{ marginTop: 12, fontSize: 15, color: '#c9b8e0', lineHeight: 1.5 }}>
+        <p style={{ marginTop: 12, fontSize: 15, color: '#b8b6b4', lineHeight: 1.5 }}>
           {subtitle}
         </p>
 
@@ -68,10 +68,10 @@ export default function OutcomeModal({ gameOver, mySide, rematchPending, onRemat
           style={{
             marginTop: 28,
             width: '100%',
-            background: rematchPending ? '#2c203b' : '#f4a7d8',
-            color: rematchPending ? '#9b89b3' : '#24112f',
+            background: rematchPending ? '#3d3b38' : '#81b64c',
+            color: rematchPending ? '#8b8987' : '#ffffff',
             border: 'none',
-            borderRadius: 12,
+            borderRadius: 10,
             padding: '14px 20px',
             fontWeight: 700,
             fontSize: 15,
@@ -88,9 +88,9 @@ export default function OutcomeModal({ gameOver, mySide, rematchPending, onRemat
             marginTop: 12,
             width: '100%',
             background: 'transparent',
-            color: '#f4a7d8',
-            border: '1px solid #f4a7d8',
-            borderRadius: 12,
+            color: '#d5d3d0',
+            border: '1px solid #4a4744',
+            borderRadius: 10,
             padding: '14px 20px',
             fontWeight: 700,
             fontSize: 15,

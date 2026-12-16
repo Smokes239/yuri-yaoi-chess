@@ -11,6 +11,14 @@ export default function ModifierToast({ toast }) {
   const text = MESSAGES[toast.type];
   if (!text) return null;
 
+  const isEnraged = toast.type === 'ENRAGED_KING';
+  const accent = isEnraged ? '#ffb347' : '#ff8fb8';
+  const glow = isEnraged ? 'rgba(255, 179, 71, 0.32)' : 'rgba(255, 143, 184, 0.32)';
+  const bg = isEnraged
+    ? 'linear-gradient(135deg, #3a2a1d 0%, #2b2118 100%)'
+    : 'linear-gradient(135deg, #3a1f2a 0%, #2b181f 100%)';
+  const textColor = isEnraged ? '#ffe8cc' : '#ffe0ec';
+
   return (
     <div
       style={{
@@ -24,14 +32,14 @@ export default function ModifierToast({ toast }) {
     >
       <div
         style={{
-          background: 'linear-gradient(135deg, #3a1d4d 0%, #4a2361 100%)',
-          border: '1px solid #f4a7d8',
-          borderRadius: 14,
+          background: bg,
+          border: `1px solid ${accent}`,
+          borderRadius: 12,
           padding: '14px 24px',
-          color: '#f4eefc',
+          color: textColor,
           fontSize: 14,
           fontWeight: 600,
-          boxShadow: '0 8px 32px rgba(244,167,216,0.35), 0 0 60px rgba(244,167,216,0.15)',
+          boxShadow: `0 8px 32px ${glow}, 0 0 60px rgba(0,0,0,0.35)`,
           textAlign: 'center',
           maxWidth: 420,
         }}

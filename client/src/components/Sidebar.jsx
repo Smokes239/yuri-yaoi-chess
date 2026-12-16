@@ -117,17 +117,17 @@ export default function Sidebar({ state, roomCode, onCopyLink }) {
 
   return (
     <aside className="flex flex-col gap-4">
-      <section className="rounded-2xl border border-accentPink/30 bg-card p-5 shadow-[0_0_40px_rgba(244,167,216,0.06)]">
+      <section className="rounded-xl border border-[#3d3b38] bg-[#2b2926] p-5 shadow-lg">
         <div className="flex items-center justify-between">
-          <h2 className="font-serif text-lg">Private Match</h2>
-          <DiamondIcon className="h-4 w-4 text-accentPink" />
+          <h2 className="text-lg font-bold text-white">Private Match</h2>
+          <DiamondIcon className="h-4 w-4 text-[#81b64c]" />
         </div>
-        <p className="mt-2 text-sm text-white/60">Play with a friend</p>
-        <p className="text-sm text-white/45">Share this room to invite them.</p>
+        <p className="mt-2 text-sm text-[#b8b6b4]">Play with a friend</p>
+        <p className="text-sm text-[#8b8987]">Share this room to invite them.</p>
 
-        <div className="mt-4 flex items-center gap-3 rounded-xl border border-borderPurple bg-cardAlt px-3 py-2.5">
-          <span className="text-[10px] tracking-[0.25em] text-white/45">ROOM</span>
-          <span className="font-mono text-lg tracking-[0.3em] text-white">
+        <div className="mt-4 flex items-center gap-3 rounded-lg border border-[#403e3b] bg-[#262421] px-3 py-2.5">
+          <span className="text-[10px] tracking-[0.2em] text-[#8b8987]">ROOM</span>
+          <span className="font-mono text-lg font-bold tracking-[0.25em] text-white">
             {roomCode || '····'}
           </span>
         </div>
@@ -135,15 +135,15 @@ export default function Sidebar({ state, roomCode, onCopyLink }) {
         <button
           type="button"
           onClick={handleCopy}
-          className="mt-3 w-full rounded-xl bg-accentPink px-4 py-2.5 text-sm font-semibold text-[#120e1f] transition-colors hover:bg-accentPinkDark"
+          className="mt-3 w-full rounded-lg bg-[#81b64c] px-4 py-2.5 text-sm font-bold text-white shadow transition-colors hover:bg-[#6d9c3f]"
         >
           Copy invite link
         </button>
       </section>
 
-      <section className="rounded-2xl border border-borderPurple bg-card p-5">
-        <h2 className="font-serif text-lg">Crown Tracker</h2>
-        <p className="mt-1 text-sm text-white/50">
+      <section className="rounded-xl border border-[#3d3b38] bg-[#2b2926] p-5 shadow-lg">
+        <h2 className="text-lg font-bold text-white">Crown Tracker</h2>
+        <p className="mt-1 text-sm text-[#8b8987]">
           Capture both opposing royals to win.
         </p>
 
@@ -153,16 +153,16 @@ export default function Sidebar({ state, roomCode, onCopyLink }) {
             return (
               <div
                 key={a.key}
-                className="flex items-center justify-between gap-3 rounded-xl border border-borderPurple bg-cardAlt px-3 py-2.5"
+                className="flex items-center justify-between gap-3 rounded-lg border border-[#403e3b] bg-[#262421] px-3 py-2.5"
               >
                 <div className="flex min-w-0 items-center gap-2.5">
-                  <CrownIcon className="h-4 w-4 shrink-0 text-accentPink" />
-                  <div className="min-w-0 text-sm leading-snug text-white/85">
+                  <CrownIcon className="h-4 w-4 shrink-0 text-[#81b64c]" />
+                  <div className="min-w-0 text-sm leading-snug text-[#e8e6e3]">
                     {a.label} · {a.color} ·{' '}
-                    <span className="text-white/50">{royalStatus(a.key, n)}</span>
+                    <span className="text-[#8b8987]">{royalStatus(a.key, n)}</span>
                   </div>
                 </div>
-                <span className="shrink-0 rounded-full border border-borderPurple px-2.5 py-1 text-[11px] text-white/70">
+                <span className="shrink-0 rounded-full border border-[#4a4744] bg-[#312e2b] px-2.5 py-1 text-[11px] font-semibold text-[#d5d3d0]">
                   {n} / 2
                 </span>
               </div>
@@ -171,17 +171,17 @@ export default function Sidebar({ state, roomCode, onCopyLink }) {
         </div>
       </section>
 
-      <section className="rounded-2xl border border-borderPurple bg-card p-5">
-        <h2 className="font-serif text-lg">Variant Rules</h2>
+      <section className="rounded-xl border border-[#3d3b38] bg-[#2b2926] p-5 shadow-lg">
+        <h2 className="text-lg font-bold text-white">Variant Rules</h2>
         <ol className="mt-4 flex flex-col gap-3">
           {RULES.map((r) => (
             <li key={r.n} className="flex gap-3">
-              <span className="pt-0.5 font-mono text-[11px] tracking-[0.15em] text-accentPink/80">
+              <span className="pt-0.5 font-mono text-[11px] font-bold tracking-[0.1em] text-[#81b64c]">
                 {r.n}
               </span>
               <div className="min-w-0">
-                <div className="text-sm text-white/90">{r.title}</div>
-                <p className="mt-0.5 text-[13px] leading-snug text-white/50">{r.body}</p>
+                <div className="text-sm font-semibold text-[#e8e6e3]">{r.title}</div>
+                <p className="mt-0.5 text-[13px] leading-snug text-[#9c9a97]">{r.body}</p>
               </div>
             </li>
           ))}
