@@ -295,3 +295,23 @@ export function getGameStatus(state) {
 
   return { over: false };
 }
+
+// Timeout loses immediately regardless of royal count.
+// Winner gets FULL_VICTORY if they still have both royals, otherwise HALF_VICTORY.
+export function getTimeoutStatus(state, timedOutSide) {
+  if (timedOutSide !== QUEENS_ARMY && timedOutSide !== KINGS_ARMY) {
+    return { over: false };
+  }
+
+  const winnerSide =
+    timedOutSide === QUEENS_ARMY ? KINGS_ARMY : QUEENS_ARMY;
+
+  const winnerLostRoyals = state?.capturedRoyals?.[winnerSide] ?? 0;
+
+  return {
+    over: true,
+    winnerSide,
+    outcome: winnerLostRoyals === 0 ? 'FULL_VICTORY' : 'HALF_VICTORY',
+    reason: 'timeout',
+  };
+}
