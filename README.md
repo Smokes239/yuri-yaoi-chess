@@ -142,7 +142,7 @@ If Blueprint fails: **New Web Service** → Root Directory empty → Build Comma
 
 ## To Do
 
-1. Pre moves
+1. Pre moves - Pawns cant capture diagonally in it
 2. Accounts and their ratings
 3. Drag and Drop
 4. Play with a random player
