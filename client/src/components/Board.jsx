@@ -1,8 +1,8 @@
 import React from 'react';
 import Piece from './Piece';
 
-const ROWS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-const COLS = ['1', '2', '3', '4', '5', '6', '7', '8'];
+const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+const RANKS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
 const DARK_SQUARE = '#6c5888';
 const LIGHT_SQUARE = '#c7b4dc';
@@ -14,12 +14,14 @@ const LABEL_WIDTH = 22;
 
 function pieceAt(board, id) {
   if (!board) return null;
+
   if (Array.isArray(board)) {
-    const r = ROWS.indexOf(id[0]);
-    const c = parseInt(id[1], 10) - 1;
+    const c = FILES.indexOf(id[0]);
+    const r = RANKS.indexOf(id[1]);
     const row = board[r];
     return row ? row[c] ?? null : null;
   }
+
   return board[id] ?? null;
 }
 
@@ -59,19 +61,23 @@ export default function Board({
 }) {
   const legal = legalMoves || [];
 
-  // 'kings'  → row 'a' at top   (current/default layout; Kings' army at bottom)
-  // 'queens' → row 'h' at top, row 'a' at bottom   (Queens' army at bottom)
+  // Kings' perspective: Kings' Army (rank 8) at bottom.
+  // Top-to-bottom ranks: 1 -> 8. Left-to-right files: h -> a.
+  //
+  // Queens' perspective: Queens' Army (rank 1) at bottom.
+  // Top-to-bottom ranks: 8 -> 1. Left-to-right files: a -> h.
   const flipped = orientation === 'queens';
-  const displayRows = flipped ? [...ROWS].reverse() : ROWS;
-  const displayCols = flipped ? [...COLS].reverse() : COLS;
+
+  const displayRanks = flipped ? [...RANKS].reverse() : [...RANKS];
+  const displayFiles = flipped ? [...FILES] : [...FILES].reverse();
 
   return (
     <div style={{ display: 'inline-flex', flexDirection: 'column', userSelect: 'none' }}>
       <div style={{ display: 'flex' }}>
         <div style={{ display: 'flex', flexDirection: 'column', width: LABEL_WIDTH }}>
-          {displayRows.map((row) => (
+          {displayRanks.map((rank) => (
             <div
-              key={row}
+              key={rank}
               style={{
                 flex: 1,
                 display: 'flex',
@@ -81,7 +87,7 @@ export default function Board({
                 color: LABEL_COLOR,
               }}
             >
-              {row}
+              {rank}
             </div>
           ))}
         </div>
@@ -97,13 +103,15 @@ export default function Board({
             boxShadow: '0 8px 24px rgba(0, 0, 0, 0.35)',
           }}
         >
-          {displayRows.map((row) =>
-            displayCols.map((col) => {
-              const id = row + col;
+          {displayRanks.map((rank) =>
+            displayFiles.map((file) => {
+              const id = file + rank;
               const piece = pieceAt(board, id);
-              const r = ROWS.indexOf(row);
-              const c = COLS.indexOf(col);
-              const isDark = (r + c) % 2 === 0;
+
+              const fileIndex = FILES.indexOf(file);
+              const rankIndex = RANKS.indexOf(rank);
+              const isDark = (rankIndex + fileIndex) % 2 === 0;
+
               const isSelected = selectedSquare === id;
               const isLegal = legal.includes(id);
               const isOccupied = !!piece;
@@ -190,9 +198,9 @@ export default function Board({
             width: BOARD_SIZE,
           }}
         >
-          {displayCols.map((col) => (
+          {displayFiles.map((file) => (
             <div
-              key={col}
+              key={file}
               style={{
                 textAlign: 'center',
                 fontSize: 13,
@@ -200,7 +208,7 @@ export default function Board({
                 paddingTop: 4,
               }}
             >
-              {col}
+              {file}
             </div>
           ))}
         </div>

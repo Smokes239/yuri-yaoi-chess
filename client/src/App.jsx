@@ -9,8 +9,8 @@ const getLegalMoves =
   Engine.default?.getLegalMoves ||
   Engine.default;
 
-const BOARD_ROWS = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
-const BOARD_COLS = ['1', '2', '3', '4', '5', '6', '7', '8'];
+const BOARD_FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
+const BOARD_RANKS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
 const OWN_CODES = {
   queens: ['QW', 'QB', 'WP', 'WN'],
@@ -101,12 +101,14 @@ function getPieceCode(cell) {
 
 function pieceAt(board, id) {
   if (!board) return null;
+
   if (Array.isArray(board)) {
-    const r = BOARD_ROWS.indexOf(id[0]);
-    const c = parseInt(id[1], 10) - 1;
+    const c = BOARD_FILES.indexOf(id[0]);
+    const r = BOARD_RANKS.indexOf(id[1]);
     const row = board[r];
     return row ? row[c] ?? null : null;
   }
+
   return board[id] ?? null;
 }
 
@@ -116,22 +118,25 @@ function isOwnPiece(code, side) {
 
 function findSquareByCodes(board, codes) {
   if (!board) return null;
+
   if (Array.isArray(board)) {
     for (let r = 0; r < 8; r += 1) {
       for (let c = 0; c < 8; c += 1) {
-        const id = BOARD_ROWS[r] + BOARD_COLS[c];
+        const id = BOARD_FILES[c] + BOARD_RANKS[r];
         const code = getPieceCode(pieceAt(board, id));
         if (codes.includes(code)) return id;
       }
     }
     return null;
   }
+
   if (typeof board === 'object') {
     for (const id of Object.keys(board)) {
       const code = getPieceCode(board[id]);
       if (codes.includes(code)) return id;
     }
   }
+
   return null;
 }
 
@@ -155,11 +160,12 @@ function normalizeState(st) {
 
 function toObjectBoard(board) {
   if (!board) return null;
+
   if (Array.isArray(board)) {
     const out = {};
     for (let r = 0; r < 8; r += 1) {
       for (let c = 0; c < 8; c += 1) {
-        const id = BOARD_ROWS[r] + BOARD_COLS[c];
+        const id = BOARD_FILES[c] + BOARD_RANKS[r];
         const row = board[r];
         const cell = row ? row[c] : null;
         out[id] = getPieceCode(cell) || null;
@@ -167,6 +173,7 @@ function toObjectBoard(board) {
     }
     return out;
   }
+
   if (typeof board === 'object') {
     const out = {};
     for (const [k, v] of Object.entries(board)) {
@@ -174,38 +181,50 @@ function toObjectBoard(board) {
     }
     return out;
   }
+
   return null;
 }
 
 function toArrayBoard(board) {
   if (!board) return null;
+
   if (Array.isArray(board)) {
     return board.map((row) =>
       Array.isArray(row) ? row.map((c) => getPieceCode(c) || null) : []
     );
   }
+
   if (typeof board === 'object') {
     const arr = Array.from({ length: 8 }, () => Array(8).fill(null));
     for (const [k, v] of Object.entries(board)) {
       const id = String(k).toLowerCase();
-      const r = BOARD_ROWS.indexOf(id[0]);
-      const c = BOARD_COLS.indexOf(id[1]);
+      const c = BOARD_FILES.indexOf(id[0]);
+      const r = BOARD_RANKS.indexOf(id[1]);
       if (r >= 0 && c >= 0) arr[r][c] = getPieceCode(v) || null;
     }
     return arr;
   }
+
   return null;
 }
 
 function indexToSquare(r, c) {
-  if (typeof r === 'number' && typeof c === 'number' && r >= 0 && r < 8 && c >= 0 && c < 8) {
-    return BOARD_ROWS[r] + BOARD_COLS[c];
+  if (
+    typeof r === 'number' &&
+    typeof c === 'number' &&
+    r >= 0 &&
+    r < 8 &&
+    c >= 0 &&
+    c < 8
+  ) {
+    return BOARD_FILES[c] + BOARD_RANKS[r];
   }
   return null;
 }
 
 function valueToSquare(val) {
   if (!val) return null;
+
   if (typeof val === 'string') {
     const s = val.trim().toLowerCase();
     if (/^[a-h][1-8]$/.test(s)) return s;
@@ -213,26 +232,37 @@ function valueToSquare(val) {
     if (/^[a-h][1-8]$/.test(tail)) return tail;
     return null;
   }
+
   if (Array.isArray(val) && val.length === 2) {
     const [a, b] = val;
     if (typeof a === 'number' && typeof b === 'number') return indexToSquare(a, b);
     if (typeof a === 'string' && typeof b === 'string') {
-      const r = BOARD_ROWS.indexOf(a.toLowerCase());
-      const c = BOARD_COLS.indexOf(b);
-      if (r >= 0 && c >= 0) return BOARD_ROWS[r] + BOARD_COLS[c];
+      const f = BOARD_FILES.indexOf(a.toLowerCase());
+      const r = BOARD_RANKS.indexOf(b);
+      if (f >= 0 && r >= 0) return BOARD_FILES[f] + BOARD_RANKS[r];
     }
     return null;
   }
+
   if (typeof val === 'object') {
-    const r = val.row ?? val.r ?? val.rank ?? val.y ?? (typeof val[0] === 'number' ? val[0] : undefined);
-    const c = val.col ?? val.c ?? val.file ?? val.x ?? (typeof val[1] === 'number' ? val[1] : undefined);
-    if (typeof r === 'number' && typeof c === 'number') return indexToSquare(r, c);
-    if (typeof r === 'string' && typeof c === 'string') {
-      const rr = BOARD_ROWS.indexOf(r.toLowerCase());
-      const cc = BOARD_COLS.indexOf(c);
-      if (rr >= 0 && cc >= 0) return BOARD_ROWS[rr] + BOARD_COLS[cc];
+    const rRaw =
+      val.rank ?? val.row ?? val.r ?? val.y ??
+      (typeof val[0] === 'number' ? val[0] : undefined);
+    const cRaw =
+      val.file ?? val.col ?? val.c ?? val.x ??
+      (typeof val[1] === 'number' ? val[1] : undefined);
+
+    if (typeof rRaw === 'number' && typeof cRaw === 'number') {
+      return indexToSquare(rRaw, cRaw);
+    }
+
+    if (typeof rRaw === 'string' && typeof cRaw === 'string') {
+      const f = BOARD_FILES.indexOf(rRaw.toLowerCase());
+      const r = BOARD_RANKS.indexOf(cRaw);
+      if (f >= 0 && r >= 0) return BOARD_FILES[f] + BOARD_RANKS[r];
     }
   }
+
   return null;
 }
 
@@ -249,7 +279,20 @@ function normalizeLegalMoves(raw) {
     if (typeof m === 'string') sq = valueToSquare(m);
     else if (Array.isArray(m)) sq = valueToSquare(m);
     else if (m && typeof m === 'object') {
-      sq = valueToSquare(m.to) || valueToSquare(m.square) || valueToSquare(m.id) || valueToSquare(m.target) || valueToSquare(m.dest) || valueToSquare(m.pos) || valueToSquare(m.position) || valueToSquare(m.sq) || valueToSquare(m.cell) || valueToSquare(m.coord) || valueToSquare(m.coordinates) || valueToSquare(m.move) || valueToSquare(m);
+      sq =
+        valueToSquare(m.to) ||
+        valueToSquare(m.square) ||
+        valueToSquare(m.id) ||
+        valueToSquare(m.target) ||
+        valueToSquare(m.dest) ||
+        valueToSquare(m.pos) ||
+        valueToSquare(m.position) ||
+        valueToSquare(m.sq) ||
+        valueToSquare(m.cell) ||
+        valueToSquare(m.coord) ||
+        valueToSquare(m.coordinates) ||
+        valueToSquare(m.move) ||
+        valueToSquare(m);
     }
     if (sq && !out.includes(sq)) out.push(sq);
   }
@@ -302,6 +345,7 @@ function robustGetLegalMoves(state, square, side) {
 
 function extractSide(payload) {
   if (!payload || typeof payload !== 'object') return null;
+
   const candidates = [
     payload.side, payload.yourSide, payload.playerSide, payload.mySide,
     payload.army, payload.color, payload.team,
@@ -311,19 +355,23 @@ function extractSide(payload) {
     payload.state?.mySide, payload.state?.army, payload.state?.color,
     payload.game?.side, payload.meta?.side, payload.data?.side,
   ];
+
   for (const c of candidates) {
     const s = normalizeSide(c);
     if (s) return s;
   }
+
   const oppCandidates = [
     payload.opponentSide, payload.oppSide,
     payload.opponent?.side,
     payload.state?.opponentSide, payload.state?.oppSide,
   ];
+
   for (const c of oppCandidates) {
     const s = normalizeSide(c);
     if (s) return s === 'queens' ? 'kings' : 'queens';
   }
+
   return null;
 }
 
@@ -424,6 +472,7 @@ export default function App() {
       const payloadSide = extractSide(payload);
       const cachedSide = sideRef.current;
       const finalSide = payloadSide || cachedSide || 'queens';
+
       if (!payloadSide && !cachedSide) {
         console.error(
           '[game_start] could not extract side. payload.side =',
@@ -431,11 +480,13 @@ export default function App() {
           '| payload keys =', payload ? Object.keys(payload) : '(none)'
         );
       }
+
       applySide(finalSide, 'game_start');
 
       const rawState = payload?.state || payload?.gameState || {};
       const st = normalizeState(rawState);
       const initialTurn = normalizeTurn(st?.turn) || 'white';
+
       console.log(
         '[game_start] rawSide =', payload?.side,
         '| rawTurn =', st?.turn,
@@ -458,11 +509,13 @@ export default function App() {
     const handleGameState = (payload) => {
       const next = normalizeState(payload?.state || payload?.gameState || payload);
       if (!next || typeof next !== 'object') return;
+
       setGameState((prev) => {
         const merged = { ...(prev || {}), ...next };
         if (merged.turn === undefined) merged.turn = prev?.turn || 'white';
         return merged;
       });
+
       setSelectedSquare(null);
       setLegalMoves([]);
       setLastMove(extractLastMove(next));
@@ -493,6 +546,7 @@ export default function App() {
         winnerSide: winnerSide || rawWinner,
         outcome: outcome || rawOutcome,
       });
+
       setSelectedSquare(null);
       setLegalMoves([]);
     };
@@ -500,6 +554,7 @@ export default function App() {
     const handleModifierTriggered = (payload) => {
       const type = payload?.type;
       if (type !== 'ENRAGED_KING' && type !== 'HEARTBROKEN_QUEEN') return;
+
       const id = ++toastId.current;
       setModifierToast({ type, side: payload?.side, id });
       window.setTimeout(() => {
@@ -541,6 +596,7 @@ export default function App() {
   const createRoom = () => {
     if (busy) return;
     startBusy();
+
     const emit = () => {
       socket.emit('create_room', (res) => {
         stopBusy();
@@ -553,18 +609,22 @@ export default function App() {
         if (ackSide) applySide(ackSide, 'create_room ack');
       });
     };
+
     if (socket.connected) emit();
     else socket.once('connect', emit);
   };
 
   const joinRoom = (rawCode) => {
     if (busy) return;
+
     const code = formatCode(rawCode);
     if (code.length !== 4) {
       pushToast('Enter a 4-character room code');
       return;
     }
+
     startBusy();
+
     const emit = () => {
       socket.emit('join_room', { roomCode: code }, (res) => {
         stopBusy();
@@ -577,6 +637,7 @@ export default function App() {
         if (ackSide) applySide(ackSide, 'join_room ack');
       });
     };
+
     if (socket.connected) emit();
     else socket.once('connect', emit);
   };
@@ -643,9 +704,10 @@ export default function App() {
 
     if (selectedSquare && legalMoves.includes(square)) {
       const movingCode = getPieceCode(pieceAt(gameState.board, selectedSquare));
+
       let promotionCode;
-      if (movingCode === 'WP' && square[0] === 'h') promotionCode = 'WN';
-      else if (movingCode === 'BP' && square[0] === 'a') promotionCode = 'BR';
+      if (movingCode === 'WP' && square[1] === '8') promotionCode = 'WN';
+      else if (movingCode === 'BP' && square[1] === '1') promotionCode = 'BR';
 
       const payload = { from: selectedSquare, to: square };
       if (promotionCode) payload.promotionCode = promotionCode;
@@ -675,29 +737,29 @@ export default function App() {
   };
 
   const header = (
-  <header className="flex items-center justify-between border-b border-borderPurple px-6 py-4">
-    <div className="flex items-center gap-3">
-      <span className="font-serif text-lg tracking-wide">YURI VS YAOI</span>
-      <span className="flex items-center gap-2 text-[11px] tracking-[0.2em] text-white/60">
-        <span className={`h-2 w-2 rounded-full ${connected ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]' : 'bg-red-400 shadow-[0_0_8px_rgba(248,113,113,0.9)]'}`} />
-        {connected ? 'ONLINE MATCH' : 'OFFLINE'}
-      </span>
-    </div>
-  </header>
-);
+    <header className="flex items-center justify-between border-b border-borderPurple px-6 py-4">
+      <div className="flex items-center gap-3">
+        <span className="font-serif text-lg tracking-wide">YURI VS YAOI</span>
+        <span className="flex items-center gap-2 text-[11px] tracking-[0.2em] text-white/60">
+          <span className={`h-2 w-2 rounded-full ${connected ? 'bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.9)]' : 'bg-red-400 shadow-[0_0_8px_rgba(248,113,113,0.9)]'}`} />
+          {connected ? 'ONLINE MATCH' : 'OFFLINE'}
+        </span>
+      </div>
+    </header>
+  );
 
-const githubLink = (
-  <a
-    href="https://github.com/Smokes239/yuri-yaoi-chess"
-    target="_blank"
-    rel="noopener noreferrer"
-    aria-label="View source on GitHub"
-    title="View source on GitHub"
-    className="fixed right-4 top-4 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-borderPurple bg-card text-white/70 shadow-lg transition-colors hover:border-accentPink hover:text-accentPink"
-  >
-    <GitHubIcon className="h-5 w-5" />
-  </a>
-);
+  const githubLink = (
+    <a
+      href="https://github.com/Smokes239/yuri-yaoi-chess"
+      target="_blank"
+      rel="noopener noreferrer"
+      aria-label="View source on GitHub"
+      title="View source on GitHub"
+      className="fixed right-4 top-4 z-50 flex h-11 w-11 items-center justify-center rounded-full border border-borderPurple bg-card text-white/70 shadow-lg transition-colors hover:border-accentPink hover:text-accentPink"
+    >
+      <GitHubIcon className="h-5 w-5" />
+    </a>
+  );
 
   const toastLayer = (
     <div className="fixed bottom-6 right-6 z-50 flex flex-col gap-2">
@@ -716,6 +778,7 @@ const githubLink = (
     const enragedSquare = gameState?.enragedKingActive
       ? findSquareByCodes(gameState.board, ['KW', 'KB'])
       : null;
+
     const heartbrokenSquare = gameState?.heartbrokenQueenActive
       ? findSquareByCodes(gameState.board, ['QW', 'QB'])
       : null;

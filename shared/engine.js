@@ -1,7 +1,9 @@
 // shared/engine.js
 // YURI vs YAOI Chess — core rules engine (ESM, pure functions, immutable state).
+// Standard chess coordinates: files a-h are columns, ranks 1-8 are rows.
 
-const ROWS = 'abcdefgh';
+const FILES = 'abcdefgh';
+const RANKS = '12345678';
 
 export const QUEENS_ARMY = 'QUEENS_ARMY';
 export const KINGS_ARMY = 'KINGS_ARMY';
@@ -46,14 +48,16 @@ const KNIGHT_OFFSETS = [
   [2, 1],
 ];
 
+// r = rank index: 0 => rank 1, 7 => rank 8
+// c = file index: 0 => file a, 7 => file h
 function sqToRC(sq) {
-  const r = ROWS.indexOf(sq[0]);
-  const c = parseInt(sq.slice(1), 10) - 1;
+  const c = FILES.indexOf(sq[0]);
+  const r = RANKS.indexOf(sq[1]);
   return { r, c };
 }
 
 function rcToSq(r, c) {
-  return ROWS[r] + (c + 1);
+  return FILES[c] + RANKS[r];
 }
 
 function inBounds(r, c) {
@@ -63,17 +67,22 @@ function inBounds(r, c) {
 export function createInitialState() {
   const board = {};
 
-  const rowA = ['WN', 'WN', 'WN', 'QB', 'QW', 'WN', 'WN', 'WN'];
-  rowA.forEach((p, i) => {
-    board['a' + (i + 1)] = p;
+  // Rank 1: Queens' Army back rank
+  const rank1 = ['WN', 'WN', 'WN', 'QB', 'QW', 'WN', 'WN', 'WN'];
+  rank1.forEach((p, i) => {
+    board[FILES[i] + '1'] = p;
   });
 
-  for (let i = 1; i <= 8; i++) board['b' + i] = 'WP';
-  for (let i = 1; i <= 8; i++) board['g' + i] = 'BP';
+  // Rank 2: Queens' pawns
+  for (let i = 0; i < 8; i++) board[FILES[i] + '2'] = 'WP';
 
-  const rowH = ['BR', 'BR', 'BR', 'KB', 'KW', 'BR', 'BR', 'BR'];
-  rowH.forEach((p, i) => {
-    board['h' + (i + 1)] = p;
+  // Rank 7: Kings' pawns
+  for (let i = 0; i < 8; i++) board[FILES[i] + '7'] = 'BP';
+
+  // Rank 8: Kings' Army back rank
+  const rank8 = ['BR', 'BR', 'BR', 'KB', 'KW', 'BR', 'BR', 'BR'];
+  rank8.forEach((p, i) => {
+    board[FILES[i] + '8'] = p;
   });
 
   return {
@@ -133,13 +142,15 @@ function knightMoves(state, r, c) {
 function pawnMoves(state, r, c, piece) {
   const side = PIECE_SIDE[piece];
   const dir = side === QUEENS_ARMY ? 1 : -1;
-  const startRow = side === QUEENS_ARMY ? 1 : 6; // row b for WP, row g for BP
+
+  // WP starts on rank 2 (r = 1), BP starts on rank 7 (r = 6)
+  const startRankIndex = side === QUEENS_ARMY ? 1 : 6;
   const moves = [];
 
   const fwdR = r + dir;
   if (inBounds(fwdR, c) && !state.board[rcToSq(fwdR, c)]) {
     moves.push(rcToSq(fwdR, c));
-    if (r === startRow) {
+    if (r === startRankIndex) {
       const fwd2R = r + 2 * dir;
       if (inBounds(fwd2R, c) && !state.board[rcToSq(fwd2R, c)]) {
         moves.push(rcToSq(fwd2R, c));
@@ -207,14 +218,15 @@ export function applyMove(state, from, to, promotionCode) {
   let newPiece = piece;
   const toRC = sqToRC(to);
 
+  // WP promotes on rank 8 (r = 7); BP promotes on rank 1 (r = 0)
   if (piece === 'WP' && toRC.r === 7) {
     if (promotionCode !== 'WN') {
-      throw new Error(`WP reaching row h requires promotionCode 'WN'`);
+      throw new Error(`WP reaching rank 8 requires promotionCode 'WN'`);
     }
     newPiece = 'WN';
   } else if (piece === 'BP' && toRC.r === 0) {
     if (promotionCode !== 'BR') {
-      throw new Error(`BP reaching row a requires promotionCode 'BR'`);
+      throw new Error(`BP reaching rank 1 requires promotionCode 'BR'`);
     }
     newPiece = 'BR';
   } else if (promotionCode !== undefined) {

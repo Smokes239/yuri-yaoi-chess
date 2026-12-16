@@ -23,14 +23,14 @@ function makeState(board, overrides = {}) {
   };
 }
 
-test('initial placement: all 32 pieces on correct squares', () => {
+test('initial placement: all 32 pieces on correct standard squares', () => {
   const state = createInitialState();
 
   const expected = {
-    a1: 'WN', a2: 'WN', a3: 'WN', a4: 'QB', a5: 'QW', a6: 'WN', a7: 'WN', a8: 'WN',
-    b1: 'WP', b2: 'WP', b3: 'WP', b4: 'WP', b5: 'WP', b6: 'WP', b7: 'WP', b8: 'WP',
-    g1: 'BP', g2: 'BP', g3: 'BP', g4: 'BP', g5: 'BP', g6: 'BP', g7: 'BP', g8: 'BP',
-    h1: 'BR', h2: 'BR', h3: 'BR', h4: 'KB', h5: 'KW', h6: 'BR', h7: 'BR', h8: 'BR',
+    a1: 'WN', b1: 'WN', c1: 'WN', d1: 'QB', e1: 'QW', f1: 'WN', g1: 'WN', h1: 'WN',
+    a2: 'WP', b2: 'WP', c2: 'WP', d2: 'WP', e2: 'WP', f2: 'WP', g2: 'WP', h2: 'WP',
+    a7: 'BP', b7: 'BP', c7: 'BP', d7: 'BP', e7: 'BP', f7: 'BP', g7: 'BP', h7: 'BP',
+    a8: 'BR', b8: 'BR', c8: 'BR', d8: 'KB', e8: 'KW', f8: 'BR', g8: 'BR', h8: 'BR',
   };
 
   assert.equal(Object.keys(state.board).length, 32);
@@ -47,40 +47,42 @@ test('initial placement: all 32 pieces on correct squares', () => {
 });
 
 test('knight at a2 moves to c1, c3, b4 exactly', () => {
-  // Isolated position so the b4 destination is unobstructed.
   const state = makeState({ a2: 'WN' });
   const moves = getLegalMoves(state, 'a2').sort();
   assert.deepStrictEqual(moves, ['b4', 'c1', 'c3']);
 });
 
-test('pawn direction: WP moves b->h, BP moves g->a', () => {
+test('pawn direction: WP moves toward rank 8, BP moves toward rank 1', () => {
   const state = createInitialState();
 
-  assert.deepStrictEqual(getLegalMoves(state, 'b1').sort(), ['c1', 'd1']);
-  assert.deepStrictEqual(getLegalMoves(state, 'g1').sort(), ['e1', 'f1']);
+  // WP at b2 can advance to b3 or b4.
+  assert.deepStrictEqual(getLegalMoves(state, 'b2').sort(), ['b3', 'b4']);
+
+  // BP at g7 can advance to g6 or g5.
+  assert.deepStrictEqual(getLegalMoves(state, 'g7').sort(), ['g5', 'g6']);
 });
 
-test('promotion: WP requires WN, BP requires BR, otherwise throws', () => {
-  // WP on g1 reaching h1
-  const wpState = makeState({ g1: 'WP' });
-  assert.throws(() => applyMove(wpState, 'g1', 'h1'));
-  assert.throws(() => applyMove(wpState, 'g1', 'h1', 'BR'));
-  const afterWP = applyMove(wpState, 'g1', 'h1', 'WN');
-  assert.equal(afterWP.board.h1, 'WN');
-  assert.equal(afterWP.board.g1, undefined);
+test('promotion: WP requires WN on rank 8, BP requires BR on rank 1', () => {
+  // WP on g7 reaching g8
+  const wpState = makeState({ g7: 'WP' });
+  assert.throws(() => applyMove(wpState, 'g7', 'g8'));
+  assert.throws(() => applyMove(wpState, 'g7', 'g8', 'BR'));
+  const afterWP = applyMove(wpState, 'g7', 'g8', 'WN');
+  assert.equal(afterWP.board.g8, 'WN');
+  assert.equal(afterWP.board.g7, undefined);
 
-  // BP on b1 reaching a1
-  const bpState = makeState({ b1: 'BP' });
-  assert.throws(() => applyMove(bpState, 'b1', 'a1'));
-  assert.throws(() => applyMove(bpState, 'b1', 'a1', 'WN'));
-  const afterBP = applyMove(bpState, 'b1', 'a1', 'BR');
-  assert.equal(afterBP.board.a1, 'BR');
-  assert.equal(afterBP.board.b1, undefined);
+  // BP on b2 reaching b1
+  const bpState = makeState({ b2: 'BP' });
+  assert.throws(() => applyMove(bpState, 'b2', 'b1'));
+  assert.throws(() => applyMove(bpState, 'b2', 'b1', 'WN'));
+  const afterBP = applyMove(bpState, 'b2', 'b1', 'BR');
+  assert.equal(afterBP.board.b1, 'BR');
+  assert.equal(afterBP.board.b2, undefined);
 
   // Non-promotion move requires no promotionCode
-  const normalState = makeState({ b1: 'WP' });
-  const moved = applyMove(normalState, 'b1', 'c1');
-  assert.equal(moved.board.c1, 'WP');
+  const normalState = makeState({ b2: 'WP' });
+  const moved = applyMove(normalState, 'b2', 'b3');
+  assert.equal(moved.board.b3, 'WP');
 });
 
 test('enraged king: capturing a king activates it; survivor gains queen-like range', () => {
