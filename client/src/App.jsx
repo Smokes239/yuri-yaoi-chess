@@ -400,9 +400,12 @@ function robustGetLegalMoves(state, square, side) {
 // ---------------------------------------------------------------------------
 // Pseudo-legal move generator for premoves.
 // Returns every square the piece at `square` could move to according to its
-// movement rules, ignoring blockers and capture requirements. The actual
-// validity is only checked later when the premove is auto-executed against
-// the real incoming state.
+// movement rules, ignoring blockers and capture requirements. Own-piece
+// squares are INCLUDED on purpose: a common premove pattern is "my piece
+// here gets captured, then I recapture onto that square" — so the plan needs
+// to be expressible even while the square still holds my own piece. The
+// actual validity is only checked later when the premove is auto-executed
+// against the real incoming state.
 // ---------------------------------------------------------------------------
 const ORTHO_DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 const DIAG_DIRS = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
@@ -490,7 +493,8 @@ function getPseudoLegalMoves(state, square) {
 // Lenient premove application for the planning board. Moves the piece from
 // `from` to `to` without validating legality, so chained premoves that rely
 // on future positions (e.g. pawn push then diagonal capture into an empty
-// square) render correctly and remain chainable. The real move is still
+// square, or a planned recapture onto a square that still holds one of our
+// own pieces) render correctly and remain chainable. The real move is still
 // validated by the server and by the auto-execute check.
 function applyPremoveLenient(state, from, to, promotionCode) {
   if (!state || !state.board) return state;
@@ -1019,7 +1023,9 @@ export default function App() {
 
     // Premove mode — opponent's turn. Uses PSEUDO-LEGAL moves: any square the
     // piece could reach by its movement pattern, ignoring blockers and
-    // capture requirements. The auto-execute validates against the real
+    // capture requirements, INCLUDING squares that currently hold our own
+    // pieces (so you can plan a recapture onto a square where your piece is
+    // expected to be captured). The auto-execute validates against the real
     // state later and clears the entire queue if the move is illegal.
     const { planningState } = buildPlanning(gameState, premoves);
     const board = planningState?.board || gameState.board;
@@ -1043,14 +1049,8 @@ export default function App() {
     }
 
     if (piece && isOwnPiece(code, side)) {
-      const ownCodes = OWN_CODES[side] || [];
-      const rawMoves = getPseudoLegalMoves(planningState, square);
-      // Filter out squares occupied by our own pieces — you can never capture
-      // your own army, so those premoves would always be cancelled anyway.
-      const moves = rawMoves.filter((id) => {
-        const targetCode = getPieceCode(pieceAt(planningState.board, id));
-        return !ownCodes.includes(targetCode);
-      });
+      // Pseudo-legal targets, including own-piece squares.
+      const moves = getPseudoLegalMoves(planningState, square);
 
       setPremoveSelected(square);
       setPremoveLegalMoves(moves);
