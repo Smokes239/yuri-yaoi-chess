@@ -28,6 +28,56 @@ const PIECE_NAMES = {
   KB: 'Black King',
 };
 
+function tc(label, baseSeconds, incrementSeconds) {
+  return { label, baseSeconds, incrementSeconds };
+}
+
+const TIME_CONTROL_GROUPS = [
+  {
+    name: 'Bullet',
+    options: [tc('1+0', 60, 0), tc('1+1', 60, 1), tc('2+1', 120, 1)],
+  },
+  {
+    name: 'Blitz',
+    options: [tc('3+0', 180, 0), tc('3+2', 180, 2), tc('5+0', 300, 0)],
+  },
+  {
+    name: 'Rapid',
+    options: [tc('10+0', 600, 0), tc('10+1', 600, 1), tc('15+10', 900, 10)],
+  },
+];
+
+const MORE_TIME_CONTROL_GROUPS = [
+  {
+    name: 'Bullet',
+    options: [tc('1+2', 60, 2), tc('2+0', 120, 0)],
+  },
+  {
+    name: 'Blitz',
+    options: [tc('3+1', 180, 1), tc('5+3', 300, 3)],
+  },
+  {
+    name: 'Rapid',
+    options: [tc('10+5', 600, 5), tc('15+0', 900, 0), tc('20+0', 1200, 0)],
+  },
+  {
+    name: 'Classical',
+    options: [tc('30+0', 1800, 0), tc('30+20', 1800, 20), tc('60+0', 3600, 0)],
+  },
+];
+
+const DEFAULT_TIME_CONTROL = tc('10+1', 600, 1);
+
+function isSameTimeControl(a, b) {
+  return (
+    !!a &&
+    !!b &&
+    a.label === b.label &&
+    a.baseSeconds === b.baseSeconds &&
+    a.incrementSeconds === b.incrementSeconds
+  );
+}
+
 function unwrapValue(v) {
   if (v && typeof v === 'object') {
     for (const key of ['side', 'color', 'army', 'team', 'name', 'code', 'id', 'value']) {
@@ -398,6 +448,11 @@ export default function App() {
   const [toasts, setToasts] = useState([]);
   const [busy, setBusy] = useState(false);
 
+  const [selectedTimeControl, setSelectedTimeControl] = useState(DEFAULT_TIME_CONTROL);
+  const [activeTimeControl, setActiveTimeControl] = useState(null);
+  const [clocks, setClocks] = useState(null);
+  const [showMoreTimeControls, setShowMoreTimeControls] = useState(false);
+
   const [gameState, setGameState] = useState(null);
   const [selectedSquare, setSelectedSquare] = useState(null);
   const [legalMoves, setLegalMoves] = useState([]);
@@ -483,6 +538,8 @@ export default function App() {
       );
 
       setGameState({ ...st, board: st?.board ?? null, turn: initialTurn });
+      setActiveTimeControl(payload?.timeControl || null);
+      setClocks(payload?.clocks || null);
       setSelectedSquare(null);
       setLegalMoves([]);
       setLastMove(extractLastMove(st));
@@ -495,8 +552,12 @@ export default function App() {
     };
 
     const handleGameState = (payload) => {
-      const next = normalizeState(payload?.state || payload?.gameState || payload);
+      const rawState = payload?.state || payload?.gameState || payload;
+      const next = normalizeState(rawState);
       if (!next || typeof next !== 'object') return;
+
+      if (payload?.clocks) setClocks(payload.clocks);
+      if (payload?.timeControl) setActiveTimeControl(payload.timeControl);
 
       setGameState((prev) => {
         const merged = { ...(prev || {}), ...next };
@@ -522,6 +583,8 @@ export default function App() {
       const rawOutcome = payload?.outcome ?? payload?.result;
       const outcome = normalizeOutcome(rawOutcome);
 
+      if (payload?.clocks) setClocks(payload.clocks);
+
       console.log(
         '[game_over] payload =', payload,
         '| rawWinner =', rawWinner,
@@ -533,6 +596,7 @@ export default function App() {
       setGameOver({
         winnerSide: winnerSide || rawWinner,
         outcome: outcome || rawOutcome,
+        reason: payload?.reason || null,
       });
 
       setSelectedSquare(null);
@@ -581,8 +645,16 @@ export default function App() {
     if (busy) return;
     startBusy();
 
+    const payload = {
+      timeControl: {
+        label: selectedTimeControl.label,
+        baseSeconds: selectedTimeControl.baseSeconds,
+        incrementSeconds: selectedTimeControl.incrementSeconds,
+      },
+    };
+
     const emit = () => {
-      socket.emit('create_room', (res) => {
+      socket.emit('create_room', payload, (res) => {
         stopBusy();
         if (!res || res.error) {
           pushToast(res?.error || 'Could not create room');
@@ -654,6 +726,8 @@ export default function App() {
     setSide(null);
     sideRef.current = null;
     setGameState(null);
+    setActiveTimeControl(null);
+    setClocks(null);
     setSelectedSquare(null);
     setLegalMoves([]);
     setLastMove(null);
@@ -719,6 +793,34 @@ export default function App() {
     setLegalMoves([]);
     setStatusLine('');
   };
+
+  const renderTimeControlGroup = (group, prefix) => (
+    <div key={`${prefix}-${group.name}`} className="mt-3">
+      <div className="mb-1.5 text-[10px] tracking-[0.18em] text-[#8b8987]">
+        {group.name.toUpperCase()}
+      </div>
+      <div className="grid grid-cols-3 gap-2">
+        {group.options.map((opt) => {
+          const selected = isSameTimeControl(selectedTimeControl, opt);
+          return (
+            <button
+              key={`${prefix}-${opt.label}`}
+              type="button"
+              onClick={() => setSelectedTimeControl(opt)}
+              disabled={busy}
+              className={`rounded-lg border px-2 py-2 text-xs font-semibold transition-colors disabled:opacity-50 ${
+                selected
+                  ? 'border-[#81b64c] bg-[#81b64c] text-white'
+                  : 'border-[#4a4744] bg-[#262421] text-[#d5d3d0] hover:border-[#81b64c] hover:text-white'
+              }`}
+            >
+              {opt.label}
+            </button>
+          );
+        })}
+      </div>
+    </div>
+  );
 
   const header = (
     <header className="flex items-center justify-between border-b border-[#3d3b38] bg-[#262421] px-6 py-4">
@@ -810,6 +912,8 @@ export default function App() {
           rematchPending={rematchWaiting}
           onRematch={handleRematch}
           onHome={handleReturnHome}
+          clocks={clocks}
+          timeControl={activeTimeControl}
         />
         {flaticonFooter}
         {toastLayer}
@@ -860,6 +964,30 @@ export default function App() {
             <p className="mt-2 text-sm text-[#a3a2a0]">
               Start a duel and invite a friend with a link.
             </p>
+
+            <div className="mt-5">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] tracking-[0.2em] text-[#a3a2a0]">
+                  TIME CONTROL
+                </span>
+                <span className="rounded-full border border-[#81b64c] bg-[#262421] px-3 py-1 font-mono text-xs font-bold text-[#81b64c]">
+                  {selectedTimeControl.label}
+                </span>
+              </div>
+
+              {TIME_CONTROL_GROUPS.map((g) => renderTimeControlGroup(g, 'std'))}
+              {showMoreTimeControls &&
+                MORE_TIME_CONTROL_GROUPS.map((g) => renderTimeControlGroup(g, 'more'))}
+
+              <button
+                type="button"
+                onClick={() => setShowMoreTimeControls((v) => !v)}
+                className="mt-3 text-[11px] font-semibold tracking-[0.16em] text-[#81b64c] transition-colors hover:text-[#a6d46d]"
+              >
+                {showMoreTimeControls ? 'HIDE MORE TIME CONTROLS' : 'MORE TIME CONTROLS'}
+              </button>
+            </div>
+
             <button
               onClick={createRoom}
               disabled={busy}
