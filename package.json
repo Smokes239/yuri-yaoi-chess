@@ -1,11 +1,13 @@
 {
-  "name": "yuri-yaoi-chess",
-  "private": true,
-  "type": "module",
-  "scripts": {
-    "install:all": "cd server && npm install && cd ../client && npm install --include=dev",
-    "build": "cd client && npm run build",
-    "start": "node server/index.js",
-    "test": "node --test"
+  "name": "@Smokes239/yuri-yaoi-engine",
+  "version": "1.0.0",
+  "description": "Custom chess variant engine for YURI vs YAOI Chess",
+  "main": "shared/engine.js",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/Smokes239/yuri-yaoi-chess.git"
+  },
+  "publishConfig": {
+    "registry": "https://npm.pkg.github.com"
   }
 }

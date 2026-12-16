@@ -2,7 +2,7 @@
 
 A two-player real-time chess variant: Queens Army (Yuri) vs Kings Army (Yaoi), with Enraged King and Heartbroken Queen modifiers.
 
-![Screenshot placeholder](docs/screenshot.png)
+![YURI vs YAOI Chess Screenshot](docs/screenshot.png)
 
 ## Rules
 
