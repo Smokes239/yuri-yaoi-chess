@@ -5,16 +5,24 @@ export default function OutcomeModal({ gameOver, mySide, rematchPending, onRemat
   if (!gameOver) return null;
 
   const isWinner = gameOver.winnerSide === mySide;
+  const isTimeout = gameOver.reason === 'timeout';
+
   let title = 'Defeat';
-  let subtitle = 'Both of your royals were captured.';
+  let subtitle = isTimeout
+    ? 'You ran out of time.'
+    : 'Both of your royals were captured.';
 
   if (isWinner) {
     if (gameOver.outcome === 'HALF_VICTORY') {
       title = 'Half Victory';
-      subtitle = 'Both opposing royals captured — but you lost one of your own.';
+      subtitle = isTimeout
+        ? 'Opponent ran out of time — but you had already lost one of your own royals.'
+        : 'Both opposing royals captured — but you lost one of your own.';
     } else {
       title = 'Full Victory';
-      subtitle = 'Both opposing royals captured.';
+      subtitle = isTimeout
+        ? 'Opponent ran out of time.'
+        : 'Both opposing royals captured.';
     }
   }
 
