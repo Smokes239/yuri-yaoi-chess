@@ -113,7 +113,7 @@ node --test
 
 ## Render deploy
 
-1. Go to https://dashboard.render.com → **New +** → **Blueprint**.
+1. Go to https://dashboard.render.com → **New +** → **Blueprint
 2. Connect GitHub → select repo `yuri-yaoi-chess`.
 3. Render reads `render.yaml` → click **Apply**.
 4. Wait 2–3 min for the build log to show success.
@@ -132,6 +132,16 @@ If Blueprint fails: **New Web Service** → Root Directory empty → Build Comma
 4. Moves update both tabs via `game_state`; Enraged King / Heartbroken Queen trigger at 1 captured royal.
 5. `/socket.io/*` works and refreshing non-socket routes falls back to `index.html`.
 
+## To Do
+1. Add a clock 
+2. Pre moves
+3. Accounts and their ratings
+4. Drag and Drop
+5. Play with a random player
+6. A chess bot for single player
+7. Complete the animations for every thing and then add some more lore
+
 ## License
 
 MIT — see `LICENSE`.
+
