@@ -5,8 +5,8 @@ const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const RANKS = ['1', '2', '3', '4', '5', '6', '7', '8'];
 
 // Chess.com-inspired palette
-const DARK_SQUARE = '#769656';
-const LIGHT_SQUARE = '#eeeed2';
+const DARK_SQUARE = '#739552';
+const LIGHT_SQUARE = '#ebecd0';
 const SELECTED_BG = '#f6f669';
 const LAST_MOVE_OVERLAY = 'rgba(255, 255, 51, 0.38)';
 const LEGAL_DOT = 'rgba(32, 30, 27, 0.24)';
@@ -146,10 +146,10 @@ export default function Board({
                       position: 'absolute',
                       top: 3,
                       left: 4,
-                      fontSize: 11,
+                      fontSize: 'clamp(11px, 2.2vmin, 18px)',
                       fontWeight: 700,
                       lineHeight: 1,
-                      color: isDark ? '#eeeed2' : DARK_SQUARE,
+                      color: isDark ? '#ebecd0' : DARK_SQUARE,
                       opacity: 0.9,
                       pointerEvents: 'none',
                     }}
@@ -164,10 +164,10 @@ export default function Board({
                       position: 'absolute',
                       bottom: 3,
                       right: 4,
-                      fontSize: 11,
+                      fontSize: 'clamp(11px, 2.2vmin, 18px)',
                       fontWeight: 700,
                       lineHeight: 1,
-                      color: isDark ? '#eeeed2' : DARK_SQUARE,
+                      color: isDark ? '#ebecd0' : DARK_SQUARE,
                       opacity: 0.9,
                       pointerEvents: 'none',
                     }}
@@ -181,8 +181,8 @@ export default function Board({
                     code={piece}
                     size={60}
                     style={{
-                      width: '82%',
-                      height: '82%',
+                      width: '94%',
+                      height: '94%',
                       pointerEvents: 'none',
                       position: 'relative',
                       zIndex: 2,

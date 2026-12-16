@@ -1,276 +1,140 @@
 import React from 'react';
 
-// Softer grey-edge palette
-const LIGHT_FILL = '#f8f7f4';
-const LIGHT_STROKE = '#6b6864';
-const DARK_FILL = '#2f2c29';
-const DARK_STROKE = '#9a9793';
-const STROKE_WIDTH = 2.4;
+// Two-tone palette: flat fill, soft shade on the right side, dark outline
+const PALETTE = {
+  white: { fill: '#f9f9f8', shade: '#d5d3ce', line: '#43413e' },
+  black: { fill: '#5b5855', shade: '#44413f', line: '#242220' },
+};
+const STROKE_WIDTH = 2.2;
 
-const svgBase = {
-  display: 'block',
-  overflow: 'visible',
+function Svg({ size, style, className, children }) {
+  return (
+    <svg
+      width={size}
+      height={size}
+      viewBox="0 0 60 60"
+      xmlns="http://www.w3.org/2000/svg"
+      style={{ display: 'block', overflow: 'visible', ...style }}
+      className={className}
+    >
+      {children}
+    </svg>
+  );
+}
+
+const outline = (c) => ({
+  fill: c.fill,
+  stroke: c.line,
+  strokeWidth: STROKE_WIDTH,
+  strokeLinejoin: 'round',
+  strokeLinecap: 'round',
+});
+
+// Shared wide base
+function Base({ c }) {
+  return (
+    <>
+      <path d="M11 55 C10 49 14 46.5 19 46.5 H41 C46 46.5 50 49 49 55 Z" {...outline(c)} />
+      <path d="M38 47.8 H41 C45 47.8 48 49.8 47.8 53.7 H42 C42 50.8 40.5 48.8 38 47.8 Z" fill={c.shade} />
+    </>
+  );
+}
+
+export function Pawn({ variant = 'white', ...props }) {
+  const c = PALETTE[variant];
+  return (
+    <Svg size={60} {...props}>
+      <path d="M23 27 C23 35 20 40 16 47 H44 C40 40 37 35 37 27 Z" {...outline(c)} />
+      <path d="M35 28 C35.500 36 38 41 41.500 45.700 H36 C36 39 34 33 31 28 Z" fill={c.shade} />
+      <Base c={c} />
+      <circle cx="30" cy="18" r="10" {...outline(c)} />
+      <path d="M33 9.800 C41 12.500 41 24 32 26.800 C37 22 37.500 15 33 9.800 Z" fill={c.shade} />
+      <path d="M21 27 H39" {...outline(c)} strokeWidth="3.2" />
+    </Svg>
+  );
+}
+
+export function Knight({ variant = 'white', ...props }) {
+  const c = PALETTE[variant];
+  return (
+    <Svg size={60} {...props}>
+      <path
+        d="M17 47 C17 39 24 36 28 30 C24 33 20 32 18 35 C15 39 9 36 10 31
+           C11 26 17 21 19 17 C21 13 24 11 27 10.500 L27 4 L33 9
+           C44 11 50 22 49 34 C48.500 39 46 43 45 47 Z"
+        {...outline(c)}
+      />
+      <path d="M36 11.500 C45 16 48 25 46.500 35 C45.500 40 43.500 43 43 45.800 H35 C43 34 45 22 36 11.500 Z" fill={c.shade} />
+      <circle cx="24.500" cy="18.500" r="2.200" fill={c.line} />
+      <circle cx="14" cy="31" r="1.300" fill={c.line} />
+      <Base c={c} />
+    </Svg>
+  );
+}
+
+export function Rook({ variant = 'black', ...props }) {
+  const c = PALETTE[variant];
+  return (
+    <Svg size={60} {...props}>
+      <path d="M19 22 L17 47 H43 L41 22 Z" {...outline(c)} />
+      <path d="M35 23 H39.900 L41.700 45.800 H36 Z" fill={c.shade} />
+      <path d="M13 9 H21 V14 H26 V9 H34 V14 H39 V9 H47 V20 L42 24 H18 L13 20 Z" {...outline(c)} />
+      <path d="M41 10.200 H45.800 V19.500 L41.500 22.800 H36 L41 19 Z" fill={c.shade} />
+      <Base c={c} />
+    </Svg>
+  );
+}
+
+export function Queen({ variant = 'white', ...props }) {
+  const c = PALETTE[variant];
+  const tips = [[9, 18], [19, 11], [30, 8], [41, 11], [51, 18]];
+  return (
+    <Svg size={60} {...props}>
+      <path
+        d="M17 40 L10 19 L19.500 29 L20 13 L26.500 27 L30 10 L33.500 27 L40 13 L40.500 29 L50 19 L43 40 Z"
+        {...outline(c)}
+      />
+      <path d="M48 22.500 L42 38.800 H36 C40 35 42 31 42 29 Z" fill={c.shade} />
+      {tips.map(([x, y]) => (
+        <circle key={x} cx={x} cy={y} r="3.600" {...outline(c)} />
+      ))}
+      <path d="M17 40 C20 38 40 38 43 40 L41 47 H19 Z" {...outline(c)} />
+      <path d="M36 39.800 L41.500 40.600 L40 45.800 H35 Z" fill={c.shade} />
+      <Base c={c} />
+    </Svg>
+  );
+}
+
+export function King({ variant = 'white', ...props }) {
+  const c = PALETTE[variant];
+  return (
+    <Svg size={60} {...props}>
+      <path d="M27.500 3 H32.500 V8 H37.500 V13 H32.500 V23 H27.500 V13 H22.500 V8 H27.500 Z" {...outline(c)} />
+      <path
+        d="M19 41 C9 34 8 23 17 20 C23 18.500 28 22 30 26 C32 22 37 18.500 43 20 C52 23 51 34 41 41 Z"
+        {...outline(c)}
+      />
+      <path d="M43 21.500 C50 24 50 33 40.500 39.800 H35 C44 34 47 27 43 21.500 Z" fill={c.shade} />
+      <path d="M18 40 C22 37.500 38 37.500 42 40 L41 47 H19 Z" {...outline(c)} />
+      <path d="M36 39.300 L40.700 40.600 L40 45.800 H35 Z" fill={c.shade} />
+      <Base c={c} />
+    </Svg>
+  );
+}
+
+const PIECES = {
+  WN: [Knight, 'white'],
+  WP: [Pawn, 'white'],
+  BP: [Pawn, 'black'],
+  BR: [Rook, 'black'],
+  QW: [Queen, 'white'],
+  QB: [Queen, 'black'],
+  KW: [King, 'white'],
+  KB: [King, 'black'],
 };
 
-export function Knight({ variant = 'white', size = 60, style, className }) {
-  const fill = variant === 'black' ? DARK_FILL : LIGHT_FILL;
-  const stroke = variant === 'black' ? DARK_STROKE : LIGHT_STROKE;
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 60 60"
-      xmlns="http://www.w3.org/2000/svg"
-      style={{ ...svgBase, ...style }}
-      className={className}
-    >
-      <path
-        d="M21 47.5
-           C22 41.5 24 37.5 28 34.5
-           C25 35 22 35 19 34
-           C15.5 33 13.5 30 14.5 27
-           C15.5 24 18 22 21 20
-           C24 18 26 15.5 27 12.5
-           L26 9.5
-           L30.5 8
-           L32.5 5
-           L35.5 9
-           C37.5 11 38.5 13.5 39.5 17
-           C43.5 25 45.5 35 45.5 47.5
-           Z"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={STROKE_WIDTH}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-      <circle cx="24" cy="20.5" r="1.6" fill={stroke} />
-      <rect
-        x="11"
-        y="47.5"
-        width="38"
-        height="7"
-        rx="3.5"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={STROKE_WIDTH}
-      />
-    </svg>
-  );
-}
-
-export function Pawn({ variant = 'white', size = 60, style, className }) {
-  const fill = variant === 'black' ? DARK_FILL : LIGHT_FILL;
-  const stroke = variant === 'black' ? DARK_STROKE : LIGHT_STROKE;
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 60 60"
-      xmlns="http://www.w3.org/2000/svg"
-      style={{ ...svgBase, ...style }}
-      className={className}
-    >
-      <circle
-        cx="30"
-        cy="15.5"
-        r="7.5"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={STROKE_WIDTH}
-      />
-      <path
-        d="M23.5 23
-           C23 26.5 21.5 30.5 20 34.5
-           C18.5 38.5 17.5 42.5 17 45.5
-           L43 45.5
-           C42.5 42.5 41.5 38.5 40 34.5
-           C38.5 30.5 37 26.5 36.5 23
-           Z"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={STROKE_WIDTH}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-      <rect
-        x="12.5"
-        y="45.5"
-        width="35"
-        height="7.5"
-        rx="3.5"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={STROKE_WIDTH}
-      />
-    </svg>
-  );
-}
-
-export function Rook({ variant = 'black', size = 60, style, className }) {
-  const fill = variant === 'black' ? DARK_FILL : LIGHT_FILL;
-  const stroke = variant === 'black' ? DARK_STROKE : LIGHT_STROKE;
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 60 60"
-      xmlns="http://www.w3.org/2000/svg"
-      style={{ ...svgBase, ...style }}
-      className={className}
-    >
-      <path
-        d="M12 54.5 L12 49 L17 49 L17 46 L15 46 L15 40 L17 40 L17 25
-           L14 25 L14 13 L20 13 L20 19 L27 19 L27 13 L33 13 L33 19
-           L40 19 L40 13 L46 13 L46 25 L43 25 L43 40 L45 40 L45 46
-           L43 46 L43 49 L48 49 L48 54.5 Z"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={STROKE_WIDTH}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-    </svg>
-  );
-}
-
-export function Queen({ variant = 'white', size = 60, style, className }) {
-  const fill = variant === 'black' ? DARK_FILL : LIGHT_FILL;
-  const stroke = variant === 'black' ? DARK_STROKE : LIGHT_STROKE;
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 60 60"
-      xmlns="http://www.w3.org/2000/svg"
-      style={{ ...svgBase, ...style }}
-      className={className}
-    >
-      <path
-        d="M15 32 L14 21 L20 26 L23 15 L28 23 L30 9
-           L32 23 L37 15 L40 26 L46 21 L45 32 Z"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={STROKE_WIDTH}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-      <circle cx="14" cy="20" r="3" fill={fill} stroke={stroke} strokeWidth={STROKE_WIDTH} />
-      <circle cx="23" cy="14" r="3" fill={fill} stroke={stroke} strokeWidth={STROKE_WIDTH} />
-      <circle cx="30" cy="8" r="3.2" fill={fill} stroke={stroke} strokeWidth={STROKE_WIDTH} />
-      <circle cx="37" cy="14" r="3" fill={fill} stroke={stroke} strokeWidth={STROKE_WIDTH} />
-      <circle cx="46" cy="20" r="3" fill={fill} stroke={stroke} strokeWidth={STROKE_WIDTH} />
-      <rect
-        x="15"
-        y="32"
-        width="30"
-        height="5"
-        rx="2"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={STROKE_WIDTH}
-      />
-      <path
-        d="M20 37 C18 40.5 17 44 17 47.5 H43 C43 44 42 40.5 40 37 Z"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={STROKE_WIDTH}
-        strokeLinejoin="round"
-      />
-      <rect
-        x="11"
-        y="47.5"
-        width="38"
-        height="7"
-        rx="3.5"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={STROKE_WIDTH}
-      />
-    </svg>
-  );
-}
-
-export function King({ variant = 'white', size = 60, style, className }) {
-  const fill = variant === 'black' ? DARK_FILL : LIGHT_FILL;
-  const stroke = variant === 'black' ? DARK_STROKE : LIGHT_STROKE;
-
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 60 60"
-      xmlns="http://www.w3.org/2000/svg"
-      style={{ ...svgBase, ...style }}
-      className={className}
-    >
-      <path
-        d="M28.2 4 h3.6 v5.5 h5 v3.6 h-5 v8.9 h-3.6 v-8.9 h-5 v-3.6 h5 z"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={STROKE_WIDTH}
-        strokeLinejoin="round"
-      />
-      <path
-        d="M16 33
-           C15.5 28.5 17.5 25 21 23
-           L25 27
-           C27 24 28.5 22.2 30 22.2
-           C31.5 22.2 33 24 35 27
-           L39 23
-           C42.5 25 44.5 28.5 44 33
-           Z"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={STROKE_WIDTH}
-        strokeLinejoin="round"
-        strokeLinecap="round"
-      />
-      <rect
-        x="15"
-        y="33"
-        width="30"
-        height="5"
-        rx="2"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={STROKE_WIDTH}
-      />
-      <path
-        d="M20 38 C18 41.5 17 44.5 17 47.5 H43 C43 44.5 42 41.5 40 38 Z"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={STROKE_WIDTH}
-        strokeLinejoin="round"
-      />
-      <rect
-        x="11"
-        y="47.5"
-        width="38"
-        height="7"
-        rx="3.5"
-        fill={fill}
-        stroke={stroke}
-        strokeWidth={STROKE_WIDTH}
-      />
-    </svg>
-  );
-}
-
-export default function Piece({ code, size = 60, style, className }) {
-  switch (code) {
-    case 'WN': return <Knight variant="white" size={size} style={style} className={className} />;
-    case 'WP': return <Pawn variant="white" size={size} style={style} className={className} />;
-    case 'BP': return <Pawn variant="black" size={size} style={style} className={className} />;
-    case 'BR': return <Rook variant="black" size={size} style={style} className={className} />;
-    case 'QW': return <Queen variant="white" size={size} style={style} className={className} />;
-    case 'QB': return <Queen variant="black" size={size} style={style} className={className} />;
-    case 'KW': return <King variant="white" size={size} style={style} className={className} />;
-    case 'KB': return <King variant="black" size={size} style={style} className={className} />;
-    default: return null;
-  }
+export default function Piece({ code, ...props }) {
+  if (!PIECES[code]) return null;
+  const [Shape, variant] = PIECES[code];
+  return <Shape variant={variant} {...props} />;
 }
