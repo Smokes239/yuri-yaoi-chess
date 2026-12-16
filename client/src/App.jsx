@@ -213,6 +213,32 @@ function lastMoveKey(lm) {
   return `${lm.from}-${lm.to}`;
 }
 
+function boardEntryCode(board, sq) {
+  return getPieceCode(pieceAt(board, sq)) || null;
+}
+
+// Derive the move that just happened by diffing two boards. Robust against
+// whatever format `state.lastMove` uses (square strings, { r, c }, or absent).
+// Returns null if the boards are identical or the diff is ambiguous.
+function diffMoveFromBoards(prevBoard, nextBoard) {
+  if (!prevBoard || !nextBoard) return null;
+  const emptied = [];
+  const occupied = [];
+  for (const f of BOARD_FILES) {
+    for (const r of BOARD_RANKS) {
+      const sq = f + r;
+      const p = boardEntryCode(prevBoard, sq);
+      const n = boardEntryCode(nextBoard, sq);
+      if (p === n) continue;
+      if (p && !n) emptied.push(sq);
+      else if (!p && n) occupied.push({ sq });
+      else if (p && n && p !== n) occupied.push({ sq });
+    }
+  }
+  if (emptied.length !== 1 || occupied.length !== 1) return null;
+  return { from: emptied[0], to: occupied[0].sq };
+}
+
 function normalizeState(st) {
   if (!st || typeof st !== 'object') return st;
   const out = { ...st };
@@ -763,20 +789,20 @@ export default function App() {
       setLastMove(extractLastMove(next));
       setStatusLine('');
 
-      // Record move history for the move list.
+      // Record move history by diffing prev.board vs next.board. This does
+      // not depend on how the engine formats `lastMove`, so it works whether
+      // lastMove uses square strings, { r, c } objects, or is absent.
       try {
-        const prevLm = extractLastMove(prev);
-        const nextLm = extractLastMove(next);
-        if (nextLm && prev.board && lastMoveKey(nextLm) !== lastMoveKey(prevLm)) {
-          const prevBoard = prev.board;
-          const pieceCode = getPieceCode(pieceAt(prevBoard, nextLm.from));
-          const capturedCode = getPieceCode(pieceAt(prevBoard, nextLm.to)) || null;
+        const diff = diffMoveFromBoards(prev.board, next.board);
+        if (diff) {
+          const pieceCode = boardEntryCode(prev.board, diff.from);
+          const capturedCode = boardEntryCode(prev.board, diff.to) || null;
           let promotionCode = null;
-          if (pieceCode === 'WP' && nextLm.to[1] === '8') promotionCode = 'WN';
-          else if (pieceCode === 'BP' && nextLm.to[1] === '1') promotionCode = 'BR';
+          if (pieceCode === 'WP' && diff.to[1] === '8') promotionCode = 'WN';
+          else if (pieceCode === 'BP' && diff.to[1] === '1') promotionCode = 'BR';
           const entry = {
-            from: nextLm.from,
-            to: nextLm.to,
+            from: diff.from,
+            to: diff.to,
             pieceCode,
             capturedCode,
             promotionCode,
