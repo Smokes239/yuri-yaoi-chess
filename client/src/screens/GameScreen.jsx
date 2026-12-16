@@ -1,5 +1,5 @@
 // client/src/screens/GameScreen.jsx
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Board from '../components/Board';
 import Sidebar from '../components/Sidebar';
 import OutcomeModal from '../components/OutcomeModal';
@@ -85,6 +85,87 @@ function ClockBox({ title, subtitle, ms, active, timeControl, hasClocks }) {
   );
 }
 
+function formatMoveCoordinate(entry) {
+  if (!entry) return '';
+  const sep = entry.capturedCode ? 'x' : '-';
+  let s = `${entry.from}${sep}${entry.to}`;
+  if (entry.promotionCode) s += `=${entry.promotionCode}`;
+  return s;
+}
+
+function MoveHistory({ moves }) {
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    const el = scrollRef.current;
+    if (el) el.scrollTop = el.scrollHeight;
+  }, [moves.length]);
+
+  const rows = [];
+  let currentRow = null;
+  for (const mv of moves) {
+    if (mv.side === 'queens') {
+      currentRow = { number: rows.length + 1, white: mv, black: null };
+      rows.push(currentRow);
+    } else if (mv.side === 'kings') {
+      if (currentRow && !currentRow.black) {
+        currentRow.black = mv;
+      } else {
+        currentRow = { number: rows.length + 1, white: null, black: mv };
+        rows.push(currentRow);
+      }
+    } else {
+      if (currentRow && !currentRow.black) {
+        currentRow.black = mv;
+      } else {
+        currentRow = { number: rows.length + 1, white: mv, black: null };
+        rows.push(currentRow);
+      }
+    }
+  }
+
+  return (
+    <div
+      ref={scrollRef}
+      style={{
+        width: 118,
+        maxHeight: 240,
+        minHeight: 0,
+        overflowY: 'auto',
+        overflowX: 'hidden',
+        background: '#2b2926',
+        border: '1px solid #3d3b38',
+        borderRadius: 10,
+        padding: '8px 8px',
+        fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace',
+        boxSizing: 'border-box',
+      }}
+    >
+      {rows.length === 0 ? (
+        <div style={{ fontSize: 10, color: '#6f6d6a', textAlign: 'center' }}>
+          No moves yet
+        </div>
+      ) : (
+        rows.map((row) => (
+          <div
+            key={row.number}
+            style={{
+              fontSize: 10,
+              lineHeight: 1.5,
+              color: '#e8e6e3',
+              whiteSpace: 'nowrap',
+            }}
+          >
+            <span style={{ color: '#8b8987' }}>{row.number}.</span>{' '}
+            <span>{row.white ? formatMoveCoordinate(row.white) : ''}</span>{' '}
+            <span>{row.black ? formatMoveCoordinate(row.black) : ''}</span>
+          </div>
+        ))
+      )}
+    </div>
+  );
+}
+
 export default function GameScreen({
   roomCode,
   mySide,
@@ -111,6 +192,7 @@ export default function GameScreen({
   onHome,
   clocks,
   timeControl,
+  moveHistory,
 }) {
   const board = displayBoard ?? state?.board;
 
@@ -198,6 +280,7 @@ export default function GameScreen({
                 timeControl={timeControl}
                 hasClocks={hasClocks}
               />
+              <MoveHistory moves={moveHistory || []} />
               <ClockBox
                 title={armyColor(mySide).toUpperCase()}
                 subtitle={armyName(mySide)}

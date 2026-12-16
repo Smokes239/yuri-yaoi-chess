@@ -201,6 +201,18 @@ function extractLastMove(next) {
   return null;
 }
 
+function sideOfPieceCode(code) {
+  if (!code) return null;
+  if (code === 'WP' || code === 'WN' || code === 'QW' || code === 'QB') return 'queens';
+  if (code === 'BP' || code === 'BR' || code === 'KW' || code === 'KB') return 'kings';
+  return null;
+}
+
+function lastMoveKey(lm) {
+  if (!lm || !lm.from || !lm.to) return '';
+  return `${lm.from}-${lm.to}`;
+}
+
 function normalizeState(st) {
   if (!st || typeof st !== 'object') return st;
   const out = { ...st };
@@ -614,6 +626,7 @@ export default function App() {
   const [gameOver, setGameOver] = useState(null);
   const [rematchWaiting, setRematchWaiting] = useState(false);
   const [modifierToast, setModifierToast] = useState(null);
+  const [moveHistory, setMoveHistory] = useState([]);
 
   // Premoves
   const [premoves, setPremoves] = useState([]);
@@ -725,6 +738,7 @@ export default function App() {
       setModifierToast(null);
       updatePremoves([]);
       clearPremoveSelection();
+      setMoveHistory([]);
       setPhase('playing');
       stopBusy();
     };
@@ -748,6 +762,31 @@ export default function App() {
       clearPremoveSelection();
       setLastMove(extractLastMove(next));
       setStatusLine('');
+
+      // Record move history for the move list.
+      try {
+        const prevLm = extractLastMove(prev);
+        const nextLm = extractLastMove(next);
+        if (nextLm && prev.board && lastMoveKey(nextLm) !== lastMoveKey(prevLm)) {
+          const prevBoard = prev.board;
+          const pieceCode = getPieceCode(pieceAt(prevBoard, nextLm.from));
+          const capturedCode = getPieceCode(pieceAt(prevBoard, nextLm.to)) || null;
+          let promotionCode = null;
+          if (pieceCode === 'WP' && nextLm.to[1] === '8') promotionCode = 'WN';
+          else if (pieceCode === 'BP' && nextLm.to[1] === '1') promotionCode = 'BR';
+          const entry = {
+            from: nextLm.from,
+            to: nextLm.to,
+            pieceCode,
+            capturedCode,
+            promotionCode,
+            side: sideOfPieceCode(pieceCode),
+          };
+          setMoveHistory((h) => [...h, entry]);
+        }
+      } catch (err) {
+        console.warn('[move-history] failed to record move:', err);
+      }
 
       // Auto-execute queued premoves when it becomes our turn.
       try {
@@ -953,6 +992,7 @@ export default function App() {
     setBusy(false);
     updatePremoves([]);
     clearPremoveSelection();
+    setMoveHistory([]);
     clearBusyTimer();
   };
 
@@ -1200,6 +1240,7 @@ export default function App() {
           onHome={handleReturnHome}
           clocks={clocks}
           timeControl={activeTimeControl}
+          moveHistory={moveHistory}
         />
         {flaticonFooter}
         {toastLayer}
