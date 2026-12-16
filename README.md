@@ -147,7 +147,7 @@ If Blueprint fails: **New Web Service** → Root Directory empty → Build Comma
 3. Play with a random player
 4. A chess bot for single player
 5. Complete the animations for everything and then add some more lore
-6. move coordinates and history
+
 
 ## License
 
