@@ -4,7 +4,7 @@
   "description": "Custom chess variant engine for YURI vs YAOI Chess",
   "main": "shared/engine.js",
   "scripts": {
-    "install:all": "cd server && npm install && cd ../client && npm install",
+    "install:all": "cd server && npm install && cd ../client && npm install --include=dev",
     "build": "cd client && npm run build",
     "start": "node server/index.js",
     "test": "node --test"
