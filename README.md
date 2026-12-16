@@ -113,7 +113,7 @@ node --test
 
 ## Render deploy
 
-1. Go to https://dashboard.render.com → **New +** → **Blueprint
+1. Go to https://dashboard.render.com → **New +** → **Blueprint**.
 2. Connect GitHub → select repo `yuri-yaoi-chess`.
 3. Render reads `render.yaml` → click **Apply**.
 4. Wait 2–3 min for the build log to show success.
