@@ -7,6 +7,7 @@ import {
   getLegalMoves,
   applyMove,
   getGameStatus,
+  getTimeoutStatus,
   QUEENS_ARMY,
   KINGS_ARMY,
 } from './engine.js';
@@ -55,15 +56,11 @@ test('knight at a2 moves to c1, c3, b4 exactly', () => {
 test('pawn direction: WP moves toward rank 8, BP moves toward rank 1', () => {
   const state = createInitialState();
 
-  // WP at b2 can advance to b3 or b4.
   assert.deepStrictEqual(getLegalMoves(state, 'b2').sort(), ['b3', 'b4']);
-
-  // BP at g7 can advance to g6 or g5.
   assert.deepStrictEqual(getLegalMoves(state, 'g7').sort(), ['g5', 'g6']);
 });
 
 test('promotion: WP requires WN on rank 8, BP requires BR on rank 1', () => {
-  // WP on g7 reaching g8
   const wpState = makeState({ g7: 'WP' });
   assert.throws(() => applyMove(wpState, 'g7', 'g8'));
   assert.throws(() => applyMove(wpState, 'g7', 'g8', 'BR'));
@@ -71,7 +68,6 @@ test('promotion: WP requires WN on rank 8, BP requires BR on rank 1', () => {
   assert.equal(afterWP.board.g8, 'WN');
   assert.equal(afterWP.board.g7, undefined);
 
-  // BP on b2 reaching b1
   const bpState = makeState({ b2: 'BP' });
   assert.throws(() => applyMove(bpState, 'b2', 'b1'));
   assert.throws(() => applyMove(bpState, 'b2', 'b1', 'WN'));
@@ -79,7 +75,6 @@ test('promotion: WP requires WN on rank 8, BP requires BR on rank 1', () => {
   assert.equal(afterBP.board.b1, 'BR');
   assert.equal(afterBP.board.b2, undefined);
 
-  // Non-promotion move requires no promotionCode
   const normalState = makeState({ b2: 'WP' });
   const moved = applyMove(normalState, 'b2', 'b3');
   assert.equal(moved.board.b3, 'WP');
@@ -91,7 +86,6 @@ test('enraged king: capturing a king activates it; survivor gains queen-like ran
   const kingMovesBefore = getLegalMoves(before, 'e4');
   assert.ok(!kingMovesBefore.includes('h4'), 'king should not reach h4 before enrage');
 
-  // QW at d5 captures KB at d4
   const after = applyMove(before, 'd5', 'd4');
 
   assert.equal(after.capturedRoyals.KINGS_ARMY, 1);
@@ -110,7 +104,6 @@ test('heartbroken queen: capturing a queen activates it; survivor capped at 3 sq
   const queenMovesBefore = getLegalMoves(before, 'a8');
   assert.ok(queenMovesBefore.includes('e8'), 'queen should reach e8 before heartbroken');
 
-  // BR at a5 captures QW at a1
   const after = applyMove(before, 'a5', 'a1');
 
   assert.equal(after.capturedRoyals.QUEENS_ARMY, 1);
@@ -157,4 +150,64 @@ test('game status: full victory vs half victory for both sides', () => {
 
   const ongoing = { ...base, capturedRoyals: { QUEENS_ARMY: 0, KINGS_ARMY: 0 } };
   assert.deepStrictEqual(getGameStatus(ongoing), { over: false });
+});
+
+test('timeout: loser loses immediately; winner gets full or half victory', () => {
+  const base = makeState({});
+
+  // Queens' Army times out; Kings' Army wins.
+  assert.deepStrictEqual(
+    getTimeoutStatus(
+      { ...base, capturedRoyals: { QUEENS_ARMY: 0, KINGS_ARMY: 0 } },
+      QUEENS_ARMY
+    ),
+    {
+      over: true,
+      winnerSide: KINGS_ARMY,
+      outcome: 'FULL_VICTORY',
+      reason: 'timeout',
+    }
+  );
+
+  // Kings' Army already lost one royal, so timeout win is only half victory.
+  assert.deepStrictEqual(
+    getTimeoutStatus(
+      { ...base, capturedRoyals: { QUEENS_ARMY: 0, KINGS_ARMY: 1 } },
+      QUEENS_ARMY
+    ),
+    {
+      over: true,
+      winnerSide: KINGS_ARMY,
+      outcome: 'HALF_VICTORY',
+      reason: 'timeout',
+    }
+  );
+
+  // Kings' Army times out; Queens' Army wins.
+  assert.deepStrictEqual(
+    getTimeoutStatus(
+      { ...base, capturedRoyals: { QUEENS_ARMY: 0, KINGS_ARMY: 0 } },
+      KINGS_ARMY
+    ),
+    {
+      over: true,
+      winnerSide: QUEENS_ARMY,
+      outcome: 'FULL_VICTORY',
+      reason: 'timeout',
+    }
+  );
+
+  // Queens' Army already lost one royal, so timeout win is only half victory.
+  assert.deepStrictEqual(
+    getTimeoutStatus(
+      { ...base, capturedRoyals: { QUEENS_ARMY: 1, KINGS_ARMY: 0 } },
+      KINGS_ARMY
+    ),
+    {
+      over: true,
+      winnerSide: QUEENS_ARMY,
+      outcome: 'HALF_VICTORY',
+      reason: 'timeout',
+    }
+  );
 });
