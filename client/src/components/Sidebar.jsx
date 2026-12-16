@@ -27,21 +27,6 @@ const RULES = [
   },
 ];
 
-function DiamondIcon({ className = '' }) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      className={className}
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.5"
-      aria-hidden="true"
-    >
-      <path d="M12 3l7 9-7 9-7-9 7-9z" />
-    </svg>
-  );
-}
-
 function CrownIcon({ className = '' }) {
   return (
     <svg
@@ -120,7 +105,6 @@ export default function Sidebar({ state, roomCode, onCopyLink }) {
       <section className="rounded-xl border border-[#3d3b38] bg-[#2b2926] p-5 shadow-lg">
         <div className="flex items-center justify-between">
           <h2 className="text-lg font-bold text-white">Private Match</h2>
-          <DiamondIcon className="h-4 w-4 text-[#81b64c]" />
         </div>
         <p className="mt-2 text-sm text-[#b8b6b4]">Play with a friend</p>
         <p className="text-sm text-[#8b8987]">Share this room to invite them.</p>
