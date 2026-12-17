@@ -143,10 +143,9 @@ If Blueprint fails: **New Web Service** → Root Directory empty → Build Comma
 ## To Do
 
 1. Accounts and their ratings
-2. Drag and Drop
-3. Play with a random player
-4. A chess bot for single player
-5. Complete the animations for everything and then add some more lore
+2. Play with a random player
+3. A chess bot for single player
+4. Complete the animations for everything and then add some more lore
 
 
 ## License
